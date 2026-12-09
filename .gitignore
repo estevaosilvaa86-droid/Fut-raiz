@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+
+.env.*
+!.env.example
+backups/
+*.dump
+*.sql
+# Arquivos duplicados
+* - Copia.*
+/frontend/frontend/
