@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import random, copy, math, hashlib, json, os
-from fastapi import HTTPException, Depends
+from fastapi import HTTPException, Depends, Request
 from sqlalchemy import select, Integer, JSON
 from sqlalchemy.orm import Mapped, mapped_column, Session
 from pydantic import BaseModel, Field, ConfigDict, StrictInt, StrictBool, model_validator
@@ -71,14 +71,20 @@ def install(app, Base, Player, db, auth):
         for r in rows:r['level']=levels[r['id']]
         return {'players':rows,'minimum_keeper_games':2 if period=='night' else 5}
     @app.get('/api/players/{player_id}/profile')
-    def profile(player_id:int,s:Session=Depends(db)):
+    def profile(player_id:int,request:Request,s:Session=Depends(db)):
         from .profiles import build_profile
+        try:
+            auth(request,s)
+            private=True
+        except HTTPException as exc:
+            if exc.status_code!=401: raise
+            private=False
         player=s.get(Player,player_id)
         if not player: raise HTTPException(404,'Jogador não encontrado')
         players=[{k:getattr(p,k) for k in ('id','name','nickname','position','photo','active')} for p in s.scalars(select(Player))]
         for row in players:
             row['name']=row['nickname']
-            if os.getenv('PUBLIC_PHOTOS','false')!='true': row['photo']=None
+            if not private and os.getenv('PUBLIC_PHOTOS','false')!='true': row['photo']=None
         nights=[{'id':n.id,**public(n.data)} for n in s.scalars(select(Night).order_by(Night.id))]
         return build_profile(player_id,players,nights)
     @app.post('/api/live')
@@ -172,3 +178,58 @@ def install(app, Base, Player, db, auth):
             if len(receipts)>=5000:fail('Limite de comandos por noite atingido')
             receipts[c.command_id]=fingerprint
         n.data=d;s.commit();return {**public(d),'id':n.id,'server_time':now()}
+
+    class HistoryChange(BaseModel):
+        model_config=ConfigDict(extra='forbid')
+        version:StrictInt=Field(ge=1)
+        match:StrictInt=Field(ge=0)
+        action:Literal['edit','undo','goal','delete']
+        index:StrictInt|None=None
+        team:StrictInt|None=None
+        author:StrictInt|None=None
+        assist:StrictInt|None=None
+        own:StrictBool=False
+
+    @app.post('/api/admin/history/{night_id}')
+    def change_history(night_id:int,c:HistoryChange,s:Session=Depends(db),a=Depends(auth)):
+        from sqlalchemy import text
+        s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
+        n=s.get(Night,night_id)
+        if not n: raise HTTPException(404,'Noite não encontrada')
+        d=copy.deepcopy(n.data)
+        if not d['closed'] or d['version']!=c.version: fail('Noite aberta ou versão desatualizada')
+        if not 0<=c.match<len(d['matches']): fail('Partida inexistente')
+        m=d['matches'][c.match]
+        if m['status']!='finished': fail('Partida não encerrada')
+        if c.action=='delete': d['matches'].pop(c.match)
+        else:
+            events=m['events']
+            if c.action!='goal' and (c.index is None or not 0<=c.index<len(events)): fail('Lance inexistente')
+            if c.action=='undo': events.pop(c.index)
+            else:
+                members={t['id']:t['players'] for t in d['teams']}
+                if c.team not in m['teams']: fail('Time inválido')
+                other=next(i for i in m['teams'] if i!=c.team)
+                if c.author not in members[other if c.own else c.team] or (c.assist is not None and (c.own or c.assist==c.author or c.assist not in members[c.team])): fail('Autor ou assistência inválidos')
+                e=dict(team=c.team,author=c.author,assist=c.assist,own=c.own,second=int(m['elapsed']) if c.action=='goal' else events[c.index]['second'])
+                if c.action=='goal': events.append(e)
+                else: events[c.index]=e
+            if max(score(m))>2: fail('Placar excede dois gols')
+            m['reason']='goals' if max(score(m))==2 else 'manual'
+        d['version']+=1
+        n.data=d;s.commit();return {'ok':True}
+
+    class ResetHistory(BaseModel):
+        model_config=ConfigDict(extra='forbid')
+        confirmation:Literal['ZERAR']
+        versions:dict[str,StrictInt]
+
+    @app.post('/api/admin/reset')
+    def reset_history(c:ResetHistory,s:Session=Depends(db),a=Depends(auth)):
+        from sqlalchemy import text
+        s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
+        nights=list(s.scalars(select(Night)))
+        if any(not n.data['closed'] for n in nights): fail('Encerre a noite atual primeiro')
+        if c.versions!={str(n.id):n.data['version'] for n in nights}: fail('Histórico mudou. Atualize a página')
+        for n in nights:s.delete(n)
+        s.commit();return {'ok':True}
