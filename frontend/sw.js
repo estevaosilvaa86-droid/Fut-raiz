@@ -1,5 +1,5 @@
 // FUT-RAIZ: cache exclusivo da interface offline da quadra.
-const CACHE = 'futraiz-live-v6';
+const CACHE = 'futraiz-live-v7';
 const ASSETS = ['/live.html', '/live.js', '/style.css', '/navigation.css'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
