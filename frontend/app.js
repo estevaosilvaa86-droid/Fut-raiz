@@ -7,3 +7,5 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();try{csrf=(await api('login'
 $('logout').onclick=async()=>{try{await api('logout','POST');csrf='';players=players.map(p=>({...p,name:p.nickname,photo:null}));reset();admin(false);await load();status('Sessão encerrada')}catch(e){status(e.message)}};
 form.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));d.active=form.elements.active.checked;d.photo=d.photo||null;try{await api('players'+(editing?'/'+editing:''),editing?'PUT':'POST',d);reset();await load();status('Jogador salvo')}catch(e){status(e.message)}};
 (async()=>{try{csrf=(await api('me')).csrf;admin(true)}catch{}try{await load()}catch(e){status(e.message)}})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).catch(()=>{});
