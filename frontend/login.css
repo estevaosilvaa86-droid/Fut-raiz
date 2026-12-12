@@ -277,14 +277,17 @@ button,input { font:inherit; }
 }
 
 .input-wrap {
+  --field-bg:#10131c;
+  color-scheme:dark;
+  overflow:hidden;
   min-width:0;
   position:relative;
   display:flex;
   align-items:center;
-  min-height:56px;
+  min-height:50px;
   border:1px solid #39434d;
   border-radius:12px;
-  background:#0b0e12;
+  background:var(--field-bg);
   transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
@@ -309,7 +312,7 @@ button,input { font:inherit; }
 .input-wrap input {
   width:100%;
   min-width:0;
-  height:54px;
+  height:48px;
   padding:0 16px 0 12px;
   border:0;
   outline:0;
@@ -318,7 +321,14 @@ button,input { font:inherit; }
   caret-color:var(--purple);
 }
 
-.input-wrap input::placeholder { color:#716c7b; }
+.input-wrap input::placeholder { color:#9994aa; }
+
+/* O navegador aplica uma cor própria ao preencher credenciais salvas. */
+.input-wrap input:is(:autofill, :-webkit-autofill) {
+  box-shadow:inset 0 0 0 100px var(--field-bg);
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--purple-light);
+}
 
 #togglePassword {
   display:grid;
@@ -494,3 +504,18 @@ button,input { font:inherit; }
     scroll-behavior:auto!important;
   }
 }
+
+#welcomeSound {
+  display:block;
+  margin:12px auto;
+  min-height:44px;
+  padding:8px 14px;
+  background:transparent;
+  color:#ccc5de;
+  border:1px solid #484456;
+  border-radius:24px;
+  font:600 .875rem system-ui,sans-serif;
+  cursor:pointer;
+}
+#welcomeSound[aria-pressed=true]::before { content:"\266B  "; color:#c9baff }
+#welcomeSound:focus-visible { outline:3px solid #c9baff; outline-offset:3px }
