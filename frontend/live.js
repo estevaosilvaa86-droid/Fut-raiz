@@ -32,6 +32,7 @@ function el(tag, text, parent) {
 function btn(parent, text, fn) {
   const b = el('button', text, parent);
   b.type = 'button';
+  b.className = 'option-card';
   b.onclick = fn;
   return b;
 }
@@ -55,7 +56,7 @@ function celebrateGoal(teamName, score) {
     particle.style.setProperty('--x', `${(Math.random() - .5) * 280}px`);
     particle.style.setProperty('--y', `${Math.random() * -220 - 40}px`);
     particle.style.setProperty('--delay', `${Math.random() * .18}s`);
-    particle.style.setProperty('--color', i % 3 === 0 ? '#ff4d6d' : i % 3 === 1 ? '#b4ff39' : '#f7c948');
+    particle.style.setProperty('--color', i % 3 === 0 ? '#ff4d6d' : i % 3 === 1 ? '#9b7cf6' : '#f7c948');
   }
   overlay.classList.remove('is-visible');
   void overlay.offsetWidth;
@@ -462,7 +463,7 @@ function render() {
     if (csrf && m.status === 'running') {
       const goalButton = btn(card, 'GOL +', () => goal(id));
       goalButton.setAttribute('aria-label', 'Gol para ' + team(id).name);
-      goalButton.className = 'goal-button';
+      goalButton.classList.add('goal-button');
     }
   }
   if (changedTeam >= 0) {
@@ -474,25 +475,25 @@ function render() {
   if (csrf) {
     if (m.status === 'ready') {
       const control = btn(controls, 'Iniciar partida', () => { unlock(); cmd('start'); });
-      control.className = 'control-start';
+      control.classList.add('control-start');
     }
     if (m.status === 'running') {
       const control = btn(controls, 'Pausar', () => cmd('pause'));
-      control.className = 'control-pause';
+      control.classList.add('control-pause');
     }
     if (m.status === 'paused') {
       const control = btn(controls, 'Retomar partida', () => { unlock(); cmd('resume'); });
-      control.className = 'control-resume';
+      control.classList.add('control-resume');
     }
     if (['running', 'paused'].includes(m.status)) {
       const control = btn(controls, 'Encerrar partida', () => { if (confirm('Encerrar partida?')) cmd('end'); });
-      control.className = 'control-end';
+      control.classList.add('control-end');
     }
     if (m.status === 'finished') {
       const next = btn(controls, 'Próxima partida', () => cmd('next'));
-      next.className = 'control-next';
+      next.classList.add('control-next');
       const close = btn(controls, 'Encerrar noite', () => cmd('close'));
-      close.className = 'control-end';
+      close.classList.add('control-end');
     }
   }
   m.events.map((e, i) => ({e, i})).reverse().forEach(({e, i}, position) => {
