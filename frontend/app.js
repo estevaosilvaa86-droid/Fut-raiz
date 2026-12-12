@@ -49,7 +49,7 @@ function reset(){editing=null;form.reset();$('formTitle').textContent='Cadastrar
 $('cancel').onclick=reset;$('search').oninput=render;
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();const submit=e.submitter||e.target.querySelector('button');submit.disabled=true;
-  try{csrf=(await api('login','POST',Object.fromEntries(new FormData(e.target)))).csrf;admin(true);await load();e.target.reset();status('Login realizado')}
+  try{csrf=(await api('login','POST',Object.fromEntries(new FormData(e.target)))).csrf;admin(true);window.showWelcome?.();await load();e.target.reset();status('Login realizado')}
   catch(e){status(e.message,'error')}
   finally{submit.disabled=false}
 };
