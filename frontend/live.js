@@ -4,7 +4,7 @@ const STORE = 'futraiz-live-v5';
 let csrf = '', d = null, offset = 0, players = [], busy = false, editing = false;
 let audio = null, lastStatus = '', lastKey = '';
 let pending = [], base = null, offline = false, blocked = false, refreshPromise = null;
-let discardBtn = null;
+let discardBtn = null, lastMatchKey = '', lastScores = null, goalTimer = null;
 
 async function api(path, method = 'GET', data) {
   const r = await fetch('/api/' + path, {
@@ -36,8 +36,33 @@ function btn(parent, text, fn) {
   return b;
 }
 
-function msg(t) { $('notice').textContent = t; }
+function msg(t, state = 'error') {
+  const notice = $('notice');
+  notice.dataset.state = state;
+  if (notice.textContent !== t) notice.textContent = t;
+}
 function accept(x) { d = x; if (x) offset = x.server_time * 1000 - Date.now(); render(); }
+
+function celebrateGoal(teamName, score) {
+  const overlay = $('goalCelebration');
+  if (!overlay) return;
+  overlay.replaceChildren();
+  const title = el('strong', 'GOOOOL!', overlay);
+  title.className = 'goal-title';
+  el('span', `${teamName} • ${score}`, overlay);
+  for (let i = 0; i < 18; i++) {
+    const particle = el('i', '', overlay);
+    particle.style.setProperty('--x', `${(Math.random() - .5) * 280}px`);
+    particle.style.setProperty('--y', `${Math.random() * -220 - 40}px`);
+    particle.style.setProperty('--delay', `${Math.random() * .18}s`);
+    particle.style.setProperty('--color', i % 3 === 0 ? '#ff4d6d' : i % 3 === 1 ? '#b4ff39' : '#f7c948');
+  }
+  overlay.classList.remove('is-visible');
+  void overlay.offsetWidth;
+  overlay.classList.add('is-visible');
+  clearTimeout(goalTimer);
+  goalTimer = setTimeout(() => overlay.classList.remove('is-visible'), 1700);
+}
 
 function save() {
   localStorage.setItem(STORE, JSON.stringify({
@@ -129,16 +154,17 @@ function localApply(state, c) {
 function replay() { d = pending.reduce(localApply, structuredClone(base)); render(); }
 
 function report() {
+  $('syncTools').hidden = !offline && !blocked && !pending.length;
   if (discardBtn) discardBtn.hidden = !blocked && !pending.length;
   msg(blocked
     ? (!csrf
       ? 'Sessão expirada. Entre como administrador e clique em Tentar sincronizar.'
       : 'Conflito na sincronização. Registros locais preservados. Exporte ou descarte antes de continuar.')
     : pending.length
-      ? `Offline / sincronização: ${pending.length} comando(s) pendente(s)`
+      ? `Aguardando sincronização • Pendências: ${pending.length}`
       : offline
-        ? 'Sem conexão — modo offline'
-        : 'Conectado • dados sincronizados');
+        ? (base ? 'Sem conexão — modo offline' : 'Sem conexão. Abra a quadra com internet para carregar a partida.')
+        : 'Conectado • dados sincronizados', blocked ? 'error' : offline || pending.length ? 'waiting' : 'ok');
 }
 
 async function flush() {
@@ -245,7 +271,12 @@ function tick() {
   if (!m) return;
   const elapsed = m.elapsed + (m.status === 'running' ? Math.max(0, (Date.now() + offset) / 1000 - m.since) : 0);
   const left = Math.max(0, Math.ceil(420 - elapsed));
-  $('clock').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  const clock = $('clock'), board = $('board');
+  clock.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  const urgent = m.status === 'running' && left <= 60;
+  clock.dataset.urgent = String(urgent);
+  board.dataset.clock = urgent ? 'urgent' : 'normal';
+  board.style.setProperty('--match-progress', `${Math.min(100, elapsed / 420 * 100)}%`);
   if (left === 0 && (m.status === 'running' || d.expiry_pending) && !busy && !editing && !refreshPromise && csrf && !blocked) {
     cmd('expire');
   }
@@ -387,33 +418,88 @@ function render() {
   el('h2', 'Fila: ' + d.queue.map(i => team(i).name).join(' → '), queue);
   if (!m) { if (csrf) btn(setup, 'Encerrar noite', () => cmd('close')); return; }
   board.hidden = false;
+  board.dataset.status = m.status;
+  board.classList.toggle('match-running', m.status === 'running');
+  board.classList.toggle('match-paused', m.status === 'paused');
+  board.classList.toggle('match-finished', m.status === 'finished');
+  $('matchNumber').textContent = `PARTIDA ${d.matches.length}`;
+  $('matchTicker').textContent = {
+    ready: 'PREPARANDO O INÍCIO',
+    running: 'PARTIDA EM ANDAMENTO',
+    paused: 'PARTIDA PAUSADA',
+    finished: 'PARTIDA ENCERRADA'
+  }[m.status];
+  $('broadcastStatus').textContent = {
+    ready: 'PREPARANDO',
+    running: 'AO VIVO',
+    paused: 'PAUSADO',
+    finished: 'FINAL'
+  }[m.status];
   const key = d.id + ':' + d.matches.length;
   if (key === lastKey && lastStatus === 'running' && m.status === 'finished') beep();
   lastKey = key;
   lastStatus = m.status;
-  $('state').textContent = ({ready: 'Aguardando início', running: 'Em andamento', paused: 'Pausada', finished: 'Encerrada'})[m.status];
+  const statusText = ({ready: 'Aguardando início', running: 'Em andamento', paused: 'Pausada', finished: 'Encerrada'})[m.status];
+  if ($('state').textContent !== statusText) $('state').textContent = statusText;
   const score = $('score'), controls = $('controls'), events = $('events');
   score.replaceChildren();
   controls.replaceChildren();
   events.replaceChildren();
-  for (const id of m.teams) {
-    const card = el('article', '', score);
-    el('span', team(id).name, card);
-    el('strong', String(m.events.filter(e => e.team === id).length), card);
-    if (csrf && m.status === 'running') btn(card, 'GOL +', () => goal(id));
+  const currentScores = m.teams.map(id => m.events.filter(e => e.team === id).length);
+  const matchKey = d.id + ':' + d.matches.length;
+  if (matchKey !== lastMatchKey) {
+    lastMatchKey = matchKey;
+    lastScores = currentScores;
   }
-  if (csrf) {
-    if (m.status === 'ready') btn(controls, 'Iniciar', () => { unlock(); cmd('start'); });
-    if (m.status === 'running') btn(controls, 'Pausar', () => cmd('pause'));
-    if (m.status === 'paused') btn(controls, 'Retomar', () => { unlock(); cmd('resume'); });
-    if (['running', 'paused'].includes(m.status)) btn(controls, 'Encerrar', () => { if (confirm('Encerrar partida?')) cmd('end'); });
-    if (m.status === 'finished') {
-      btn(controls, 'Próxima partida', () => cmd('next'));
-      btn(controls, 'Encerrar noite', () => cmd('close'));
+  const changedTeam = lastScores ? currentScores.findIndex((score, i) => score > lastScores[i]) : -1;
+  for (const [index, id] of m.teams.entries()) {
+    const card = el('article', '', score);
+    card.className = 'score-team';
+    card.dataset.team = id;
+    el('span', team(id).name, card);
+    const value = el('strong', String(currentScores[index]), card);
+    value.className = 'score-value';
+    if (csrf && m.status === 'running') {
+      const goalButton = btn(card, 'GOL +', () => goal(id));
+      goalButton.setAttribute('aria-label', 'Gol para ' + team(id).name);
+      goalButton.className = 'goal-button';
     }
   }
-  m.events.forEach((e, i) => {
+  if (changedTeam >= 0) {
+    const card = score.children[changedTeam];
+    card.classList.add('score-pop');
+    celebrateGoal(team(m.teams[changedTeam]).name, currentScores[changedTeam]);
+  }
+  lastScores = currentScores;
+  if (csrf) {
+    if (m.status === 'ready') {
+      const control = btn(controls, 'Iniciar partida', () => { unlock(); cmd('start'); });
+      control.className = 'control-start';
+    }
+    if (m.status === 'running') {
+      const control = btn(controls, 'Pausar', () => cmd('pause'));
+      control.className = 'control-pause';
+    }
+    if (m.status === 'paused') {
+      const control = btn(controls, 'Retomar partida', () => { unlock(); cmd('resume'); });
+      control.className = 'control-resume';
+    }
+    if (['running', 'paused'].includes(m.status)) {
+      const control = btn(controls, 'Encerrar partida', () => { if (confirm('Encerrar partida?')) cmd('end'); });
+      control.className = 'control-end';
+    }
+    if (m.status === 'finished') {
+      const next = btn(controls, 'Próxima partida', () => cmd('next'));
+      next.className = 'control-next';
+      const close = btn(controls, 'Encerrar noite', () => cmd('close'));
+      close.className = 'control-end';
+    }
+  }
+  m.events.map((e, i) => ({e, i})).reverse().forEach(({e, i}, position) => {
     const row = el('article', '', events);
+    row.className = 'event-row';
+    row.style.setProperty('--event-delay', `${position * 55}ms`);
+    if (position === 0) row.classList.add('event-latest');
     el('span', `${Math.floor(e.second / 60)}:${String(e.second % 60).padStart(2, '0')} • ${team(e.team).name} • ${name(e.author)}${e.own ? ' (contra)' : e.assist ? ' / assistência: ' + name(e.assist) : ''}`, row);
     if (csrf) {
       btn(row, 'Editar', () => goal(e.team, i));
@@ -572,5 +658,4 @@ async function syncAuth() {
   setInterval(refresh, 2000);
   window.addEventListener('online', async () => { await syncAuth(); await refresh(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncAuth(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).catch(() => {});
 })();

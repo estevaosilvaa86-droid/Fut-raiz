@@ -51,9 +51,15 @@ def db():
     with Session(engine) as s: yield s
 
 def digest(t): return hashlib.sha256(t.encode()).hexdigest()
+def utc(value):
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 def auth(request:Request,s:Session=Depends(db)):
     a=s.get(Auth,digest(request.cookies.get('session','')))
-    if not a or a.expires<=datetime.now(timezone.utc): raise HTTPException(401,'Login necessário')
+    if not a: raise HTTPException(401,'Login necessário')
+    if utc(a.expires)<=datetime.now(timezone.utc):
+        s.delete(a)
+        s.commit()
+        raise HTTPException(401,'Login necessário')
     if request.method not in ('GET','HEAD') and not secrets.compare_digest(a.csrf,request.headers.get('X-CSRF-Token','')): raise HTTPException(403,'CSRF inválido')
     return a
 @asynccontextmanager
@@ -94,7 +100,8 @@ async def headers(request,call_next):
 @app.post('/api/login')
 def login(data:Login,response:Response,request:Request,s:Session=Depends(db)):
     # Global account-independent limit also works behind a shared proxy.
-    s.execute(text('SELECT pg_advisory_xact_lock(726202)'))
+    if engine.dialect.name=='postgresql':
+        s.execute(text('SELECT pg_advisory_xact_lock(726202)'))
     now=datetime.now(timezone.utc)
     key=digest('global-login')
     attempt=s.get(LoginAttempt,key)
@@ -117,6 +124,10 @@ def login(data:Login,response:Response,request:Request,s:Session=Depends(db)):
     return {'csrf':c}
 @app.get('/api/me')
 def me(a:Auth=Depends(auth)): return {'csrf':a.csrf}
+@app.get('/api/health',include_in_schema=False)
+def health(s:Session=Depends(db)):
+    s.execute(text('SELECT 1'))
+    return {'status':'ok'}
 @app.post('/api/logout')
 def logout(response:Response,a:Auth=Depends(auth),s:Session=Depends(db)):
     s.delete(a);s.commit();response.delete_cookie('session');return {'ok':True}
@@ -124,7 +135,7 @@ def serialize(p): return {k:getattr(p,k) for k in ('id','name','nickname','posit
 @app.get('/api/players')
 def players(request:Request,s:Session=Depends(db)):
     session=s.get(Auth,digest(request.cookies.get('session','')))
-    private=bool(session and session.expires>datetime.now(timezone.utc))
+    private=bool(session and utc(session.expires)>datetime.now(timezone.utc))
     rows=[serialize(p) for p in s.scalars(select(Player).order_by(Player.nickname))]
     if not private:
         for row in rows:

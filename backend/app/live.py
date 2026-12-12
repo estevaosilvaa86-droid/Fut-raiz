@@ -91,7 +91,8 @@ def install(app, Base, Player, db, auth):
     def command(c:Command,s:Session=Depends(db),a=Depends(auth)):
         # Serialize creation and all mutations, including concurrent administrators.
         from sqlalchemy import text
-        s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
+        if s.bind.dialect.name=='postgresql':
+            s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
         n=current(s,True);p=c.payload;act=c.action
         if act=='create':
             if n and not n.data['closed']:fail('Encerre a noite anterior')
@@ -193,7 +194,8 @@ def install(app, Base, Player, db, auth):
     @app.post('/api/admin/history/{night_id}')
     def change_history(night_id:int,c:HistoryChange,s:Session=Depends(db),a=Depends(auth)):
         from sqlalchemy import text
-        s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
+        if s.bind.dialect.name=='postgresql':
+            s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
         n=s.get(Night,night_id)
         if not n: raise HTTPException(404,'Noite não encontrada')
         d=copy.deepcopy(n.data)
@@ -227,7 +229,8 @@ def install(app, Base, Player, db, auth):
     @app.post('/api/admin/reset')
     def reset_history(c:ResetHistory,s:Session=Depends(db),a=Depends(auth)):
         from sqlalchemy import text
-        s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
+        if s.bind.dialect.name=='postgresql':
+            s.execute(text('SELECT pg_advisory_xact_lock(726201)'))
         nights=list(s.scalars(select(Night)))
         if any(not n.data['closed'] for n in nights): fail('Encerre a noite atual primeiro')
         if c.versions!={str(n.id):n.data['version'] for n in nights}: fail('Histórico mudou. Atualize a página')
