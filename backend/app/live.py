@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field, ConfigDict, StrictInt, StrictBool, model_
 from uuid import UUID
 from typing import Literal
 
+LINE_PLAYERS = 5
+TEAM_SIZE = LINE_PLAYERS + 1
+
 def install(app, Base, Player, db, auth):
     class Night(Base):
         __tablename__='futsal_nights'
@@ -98,9 +101,12 @@ def install(app, Base, Player, db, auth):
             if n and not n.data['closed']:fail('Encerre a noite anterior')
             if c.version!=(n.data['version'] if n else 0):fail('Estado desatualizado')
             ids=p.get('players',[])
-            if not isinstance(ids,list) or not 10<=len(ids)<=100 or any(type(i)!=int or not 1<=i<=2147483647 for i in ids) or len(set(ids))!=len(ids):fail('Presença inválida')
+            if not isinstance(ids,list) or len(ids)>100 or any(type(i)!=int or not 1<=i<=2147483647 for i in ids) or len(set(ids))!=len(ids):fail('Presença inválida')
             roster=[{'id':x.id,'name':x.nickname,'position':x.position} for x in s.scalars(select(Player).where(Player.active==True,Player.id.in_(ids)))]
-            if len(roster)!=len(ids) or len(ids)<10:fail('Selecione pelo menos 10 jogadores ativos')
+            if len(roster)!=len(ids):fail('Selecione apenas jogadores ativos')
+            if (sum(x['position']=='goleiro' for x in roster)<2 or
+                    sum(x['position']=='linha' for x in roster)<2*LINE_PLAYERS):
+                fail('Selecione pelo menos 2 goleiros e 10 jogadores de linha')
             d={'date':datetime.now(timezone.utc).isoformat(),'players':roster,'teams':[],'queue':[],'matches':[],'closed':False,'version':1};n=Night(data=d);s.add(n);s.commit();return {**d,'id':n.id,'server_time':now()}
         if not n:fail('Crie uma noite')
         d=copy.deepcopy(n.data)
@@ -124,12 +130,15 @@ def install(app, Base, Player, db, auth):
             groups=p.get('groups')
             if groups is None:
                 g=[i for i,x in roster.items() if x['position']=='goleiro'];l=[i for i,x in roster.items() if x['position']=='linha'];random.shuffle(g);random.shuffle(l)
-                count=min(len(g),len(l)//4);groups=[[g[i],*l[i*4:i*4+4]] for i in range(count)]
+                count=min(len(g),len(l)//LINE_PLAYERS)
+                groups=[[g[i],*l[i*LINE_PLAYERS:(i+1)*LINE_PLAYERS]] for i in range(count)]
             if not isinstance(groups,list) or len(groups)<2:fail('São necessários dois times completos')
             used=set()
             for group in groups:
-                if not isinstance(group,list) or len(group)!=5 or any(type(i)!=int or i not in roster or i in used for i in group) or len(set(group))!=5:fail('Escalação inválida ou repetida')
-                if sum(roster[i]['position']=='goleiro' for i in group)!=1:fail('Cada time precisa de um goleiro')
+                if not isinstance(group,list) or len(group)!=TEAM_SIZE or any(type(i)!=int or i not in roster or i in used for i in group) or len(set(group))!=TEAM_SIZE:fail('Escalação inválida ou repetida')
+                positions=[roster[i]['position'] for i in group]
+                if positions.count('goleiro')!=1 or positions.count('linha')!=LINE_PLAYERS:
+                    fail('Cada time precisa de 1 goleiro e 5 jogadores de linha')
                 used.update(group)
             d['teams']=[{'id':i+1,'name':f'Time {i+1}','players':g} for i,g in enumerate(groups)];d['queue']=[t['id'] for t in d['teams']]
         elif act=='next':

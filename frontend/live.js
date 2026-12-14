@@ -356,6 +356,7 @@ function render() {
   if (!d || d.closed) {
     el('h2', 'Nova noite', setup);
     if (csrf) {
+      el('p', 'Cada time tem 1 goleiro e 5 jogadores de linha. Selecione pelo menos 2 times completos.', setup);
       for (const p of players.filter(p => p.active)) {
         const l = el('label', '', setup);
         l.className = 'check';
@@ -376,10 +377,10 @@ function render() {
     btn(setup, 'Montar manualmente', () => {
       const count = Math.min(
         d.players.filter(p => p.position === 'goleiro').length,
-        Math.floor(d.players.filter(p => p.position === 'linha').length / 4)
+        Math.floor(d.players.filter(p => p.position === 'linha').length / 5)
       );
       if (count < 2) {
-        msg('São necessários pelo menos 2 goleiros e 8 jogadores de linha');
+        msg('São necessários pelo menos 2 goleiros e 10 jogadores de linha');
         return;
       }
       editing = true;
@@ -393,9 +394,9 @@ function render() {
       const groups = [];
       for (let i = 0; i < count; i++) {
         el('h2', `Time ${i + 1}`, box);
-        groups.push(Array.from({length: 5}, (_, j) => select(
+        groups.push(Array.from({length: 6}, (_, j) => select(
           box,
-          j === 0 ? 'Goleiro' : 'Linha',
+          j === 0 ? 'Goleiro' : `Linha ${j}`,
           [['', 'Selecione'], ...choices.filter(([id]) => d.players.find(p => p.id === id).position === (j === 0 ? 'goleiro' : 'linha'))]
         )));
       }
@@ -415,7 +416,7 @@ function render() {
   }
   for (const t of d.teams) el('p', t.name + ': ' + t.players.map(name).join(', '), queue);
   const unused = d.players.filter(p => !d.teams.some(t => t.players.includes(p.id)));
-  if (d.teams.length && unused.length) el('p', 'Reservas sem time: ' + unused.map(p => p.name).join(', '), queue);
+  if (d.teams.length && unused.length) el('p', 'Sem time: ' + unused.map(p => p.name).join(', '), queue);
   el('h2', 'Fila: ' + d.queue.map(i => team(i).name).join(' → '), queue);
   if (!m) { if (csrf) btn(setup, 'Encerrar noite', () => cmd('close')); return; }
   board.hidden = false;
