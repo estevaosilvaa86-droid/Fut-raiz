@@ -6,13 +6,6 @@ const password = document.getElementById('password');
 const togglePassword = document.getElementById('togglePassword');
 const submit = document.getElementById('submitLogin');
 const message = document.getElementById('loginMessage');
-const visitor = document.querySelector('.visitor-action');
-const welcomeKey = 'futraiz-welcome-pending';
-
-function requestWelcome() {
-  try { sessionStorage.setItem(welcomeKey, '1'); } catch {}
-}
-
 function setMessage(text, state = 'error') {
   message.dataset.state = state;
   message.textContent = text;
@@ -31,7 +24,6 @@ togglePassword.addEventListener('click', () => {
   password.focus();
 });
 
-visitor.addEventListener('click', requestWelcome);
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -62,9 +54,7 @@ form.addEventListener('submit', async event => {
       return;
     }
 
-    requestWelcome();
-    setMessage('Login realizado. Redirecionando...', 'ok');
-    window.location.replace('/#boas-vindas');
+    window.location.replace('/');
   } catch {
     setMessage('Não foi possível conectar ao servidor.');
   } finally {

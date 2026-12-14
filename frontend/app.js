@@ -35,7 +35,7 @@ function render(){
     info.append(name,detail,link);card.append(av,info);
     if(csrf){
       const b=document.createElement('button');b.type='button';b.textContent='Editar';b.setAttribute('aria-label','Editar '+p.nickname);
-      b.onclick=()=>{editing=p.id;for(const k of ['name','nickname','position','photo'])form.elements[k].value=p[k]||'';form.elements.active.checked=p.active;$('formTitle').textContent='Editar jogador';form.scrollIntoView({behavior:'smooth'})};
+      b.onclick=()=>{editing=p.id;for(const k of ['name','nickname','position','photo'])form.elements[k].value=p[k]||'';form.elements.active.checked=p.active;$('formTitle').textContent='Editar jogador';form.scrollIntoView({behavior:'instant'})};
       card.append(b);
     }
     list.append(card);
@@ -49,7 +49,7 @@ function reset(){editing=null;form.reset();$('formTitle').textContent='Cadastrar
 $('cancel').onclick=reset;$('search').oninput=render;
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();const submit=e.submitter||e.target.querySelector('button');submit.disabled=true;
-  try{csrf=(await api('login','POST',Object.fromEntries(new FormData(e.target)))).csrf;admin(true);window.showWelcome?.();await load();e.target.reset();status('Login realizado')}
+  try{csrf=(await api('login','POST',Object.fromEntries(new FormData(e.target)))).csrf;admin(true);await load();e.target.reset();status('Login realizado')}
   catch(e){status(e.message,'error')}
   finally{submit.disabled=false}
 };

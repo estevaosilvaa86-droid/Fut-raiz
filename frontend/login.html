@@ -2,90 +2,50 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#11161c">
-  <title>FUT-RAIZ | Entrar</title>
-  <link rel="stylesheet" href="login.css?v=9.4">
-  <script defer src="login.js?v=9.5"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#101115">
+  <title>Fut Raiz | Entrar</title>
+  <link rel="stylesheet" href="login.css?v=10.1">
+  <script defer src="login.js?v=10.0"></script>
 </head>
 <body>
-  <main class="login-shell">
-    <section class="brand-panel" aria-labelledby="brandTitle">
-      <div class="field-lines" aria-hidden="true">
-        <span class="field-circle"></span>
-        <span class="field-ball"></span>
-      </div>
-      <div class="brand-content">
-        <div class="brand-kicker">
-          <span class="brand-mark">FR</span>
-          <span>FUTSAL DE SEGUNDA</span>
-        </div>
-        <h1 id="brandTitle">FUT-RAIZ</h1>
-        <p class="brand-quote">“O futebol vai além das quatro linhas. É paixão, história e tradição.”</p>
-        <div class="brand-pills" aria-hidden="true">
-          <span>PAIXÃO</span>
-          <span>TRADIÇÃO</span>
-          <span>RAIZ</span>
-        </div>
-      </div>
-      <div class="company-signature">
-        <svg class="company-symbol" aria-hidden="true" viewBox="300 200 480 480">
-          <defs>
-            <clipPath id="devcore-mark">
-              <rect x="353" y="253" width="374" height="374" rx="100" transform="rotate(45 540 440)"/>
-            </clipPath>
-          </defs>
-          <image href="/assets/devcore-original.png" width="1080" height="1080" clip-path="url(#devcore-mark)"/>
+  <svg class="court" aria-hidden="true" viewBox="-5 -5 1010 510" fill="none" stroke="currentColor">
+    <rect width="1000" height="500"/>
+    <path d="M500 0V500 M0 62.5a150 150 0 0 1 150 150v75a150 150 0 0 1-150 150 M1000 62.5a150 150 0 0 0-150 150v75a150 150 0 0 0 150 150"/>
+    <circle cx="500" cy="250" r="75"/>
+    <path stroke-width="5" stroke-linecap="round" d="M250 250h.1 M750 250h.1"/>
+  </svg>
+  <main>
+    <div class="mark" aria-hidden="true">FR</div>
+    <h1>Fut Raiz</h1>
+    <small>by DevCore</small>
+    <form id="loginForm" novalidate>
+      <label for="username">Usuário ou e-mail</label>
+      <div class="input-wrap">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/>
         </svg>
-        <div>
-          <span>Supervisão e tecnologia</span>
-          <strong>DevCore Tecnologia</strong>
-        </div>
+        <input id="username" name="username" type="text" autocomplete="username" required maxlength="100">
       </div>
-    </section>
 
-    <section class="auth-panel" aria-labelledby="loginTitle">
-      <div class="auth-card">
-        <div class="auth-heading">
-          <span class="auth-eyebrow">ÁREA ADMINISTRATIVA</span>
-          <h2 id="loginTitle">Bem-vindo ao Fut Raiz</h2>
-          <p>Entre com sua conta para gerenciar jogadores, partidas e estatísticas.</p>
-        </div>
-
-        <form id="loginForm" novalidate>
-          <label for="username">Usuário ou e-mail</label>
-          <div class="input-wrap">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/>
-            </svg>
-            <input id="username" name="username" type="text" autocomplete="username" required maxlength="100" placeholder="Digite seu usuário">
-          </div>
-
-          <label for="password">Senha</label>
-          <div class="input-wrap">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z"/>
-            </svg>
-            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Digite sua senha">
-            <button id="togglePassword" type="button" aria-label="Mostrar senha" aria-pressed="false">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
-                <circle cx="12" cy="12" r="3"/>
-              </svg>
-            </button>
-          </div>
-
-          <p id="loginMessage" role="alert" aria-live="polite"></p>
-          <button id="submitLogin" class="primary-action" type="submit">Entrar</button>
-          <a class="visitor-action" href="/#boas-vindas">Entrar como visitante</a>
-        </form>
-
-        <p class="secure-note">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
-          Ambiente protegido e autenticação segura
-        </p>
+      <label for="password">Senha</label>
+      <div class="input-wrap">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z"/>
+        </svg>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        <button id="togglePassword" type="button" aria-label="Mostrar senha" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
       </div>
-    </section>
+
+      <p id="loginMessage" role="alert" aria-live="polite"></p>
+      <button id="submitLogin" class="primary-action" type="submit">Entrar</button>
+      <a class="visitor-action" href="/">Entrar como visitante</a>
+    </form>
   </main>
 </body>
 </html>

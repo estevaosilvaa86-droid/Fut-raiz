@@ -518,7 +518,7 @@ function renderSummary() {
   if (!games.length) return;
   el('h2', 'Resumo da noite', h);
   const rows = new Map(d.players.map(p => [p.id, {...p, g: 0, a: 0, xp: 0, games: 0, ga: 0, clean: 0}]));
-  const lines = ['⚽ *FUT-RAIZ | RESUMO DA NOITE*', new Date(d.date).toLocaleDateString('pt-BR', {timeZone: 'America/Manaus'}), '', '📊 *Resultados*'];
+  const lines = ['*FUT-RAIZ | RESUMO DA NOITE*', new Date(d.date).toLocaleDateString('pt-BR', {timeZone: 'America/Manaus'}), '', '*Resultados*'];
   for (const m of games) {
     const [a, b] = m.teams, sa = m.events.filter(e => e.team === a).length, sb = m.events.filter(e => e.team === b).length;
     const line = `${team(a).name} ${sa} × ${sb} ${team(b).name}`;
@@ -546,7 +546,7 @@ function renderSummary() {
       }
     }
   }
-  lines.push('', '🏆 *Destaques*');
+  lines.push('', '*Destaques*');
   for (const [label, k] of [['Artilharia', 'g'], ['Assistências', 'a'], ['Maior XP', 'xp']]) {
     const max = Math.max(0, ...[...rows.values()].map(r => r[k]));
     if (max) lines.push(label + ': ' + [...rows.values()].filter(r => r[k] === max).map(r => r.name).join(', ') + ' — ' + max);
