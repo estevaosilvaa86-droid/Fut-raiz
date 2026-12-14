@@ -439,6 +439,19 @@ body:not(.expanded) #clock { font-size:clamp(42px,9vw,68px) }
 body:not(.expanded) .score-value { font-size:42px!important }
 
 /* Menu e foco em telas pequenas */
+.match-picker {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  padding-top:16px;
+  border-top:1px solid #393a44;
+}
+.match-picker > :is(h2,p,button) { grid-column:1/-1; margin:0 }
+.match-picker label { min-width:0 }
+#controls .match-picker + button { grid-column:1/-1 }
+@media (max-width:380px) { .match-picker { grid-template-columns:minmax(0,1fr) } }
+
 @media (max-width:760px) {
   html { scroll-padding-block:12px calc(90px + env(safe-area-inset-bottom)) }
   body > main { padding-block:18px 12px }

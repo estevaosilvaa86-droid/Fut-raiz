@@ -131,14 +131,12 @@ function localApply(state, c) {
     }
     case 'next': {
       if (m && m.status !== 'finished') throw Error('Encerre a partida atual');
-      let q = x.queue.slice();
-      if (m) {
-        const [a, b] = m.teams, [sa, sb] = score();
-        q = sa > sb ? [a, ...q, b] : sb > sa ? [b, ...q, a] : [...q, a, b];
-      }
-      if (q.length < 2) throw Error('Monte os times primeiro');
-      x.matches.push({teams: q.slice(0, 2), events: [], status: 'ready', elapsed: 0, since: null, reason: null});
-      x.queue = q.slice(2);
+      const available = [...x.queue, ...(m?.teams || [])];
+      const pair = p.teams;
+      if (!Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1] ||
+          pair.some(id => !available.includes(id))) throw Error('Escolha dois times diferentes');
+      x.matches.push({teams: pair, events: [], status: 'ready', elapsed: 0, since: null, reason: null});
+      x.queue = available.filter(id => !pair.includes(id));
       break;
     }
     case 'close':
@@ -345,6 +343,25 @@ function goal(teamId, index = null) {
   });
 }
 
+function chooseMatch(parent) {
+  const box = el('div', '', parent);
+  box.className = 'match-picker';
+  el('h2', 'Escolha os times', box);
+  const choices = [['', 'Selecione'], ...d.teams.map(t => [t.id, t.name])];
+  const first = select(box, 'Primeiro time', choices);
+  const second = select(box, 'Adversário', choices);
+  const prepare = btn(box, d.matches.length ? 'Preparar próxima partida' : 'Preparar primeira partida',
+    () => cmd('next', {teams: [Number(first.value), Number(second.value)]}));
+  function update() {
+    for (const [field, other] of [[first, second], [second, first]]) {
+      for (const option of field.options) option.disabled = !!option.value && option.value === other.value;
+    }
+    prepare.disabled = !first.value || !second.value || first.value === second.value;
+  }
+  first.onchange = second.onchange = update;
+  update();
+}
+
 function render() {
   if (editing) return;
   renderSummary();
@@ -412,12 +429,12 @@ function render() {
       });
       btn(box, 'Cancelar', () => { editing = false; render(); });
     });
-    if (d.teams.length >= 2) btn(setup, 'Preparar primeira partida', () => cmd('next'));
+    if (d.teams.length >= 2) chooseMatch(setup);
   }
   for (const t of d.teams) el('p', t.name + ': ' + t.players.map(name).join(', '), queue);
   const unused = d.players.filter(p => !d.teams.some(t => t.players.includes(p.id)));
   if (d.teams.length && unused.length) el('p', 'Sem time: ' + unused.map(p => p.name).join(', '), queue);
-  el('h2', 'Fila: ' + d.queue.map(i => team(i).name).join(' → '), queue);
+  if (m && m.status !== 'finished' && d.queue.length) el('h2', 'Na espera: ' + d.queue.map(i => team(i).name).join(' → '), queue);
   if (!m) { if (csrf) btn(setup, 'Encerrar noite', () => cmd('close')); return; }
   board.hidden = false;
   board.dataset.status = m.status;
@@ -491,8 +508,7 @@ function render() {
       control.classList.add('control-end');
     }
     if (m.status === 'finished') {
-      const next = btn(controls, 'Próxima partida', () => cmd('next'));
-      next.classList.add('control-next');
+      chooseMatch(controls);
       const close = btn(controls, 'Encerrar noite', () => cmd('close'));
       close.classList.add('control-end');
     }

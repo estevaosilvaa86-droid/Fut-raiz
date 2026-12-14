@@ -25,7 +25,7 @@ def install(app, Base, Player, db, auth):
         payload:dict=Field(default_factory=dict)
         @model_validator(mode='after')
         def validate_command(self):
-            allowed={'create':{'players'},'teams':{'groups'},'goal':{'team','author','assist','own','index'},'edit':{'team','author','assist','own','index'},'undo':{'index'}}
+            allowed={'create':{'players'},'teams':{'groups'},'next':{'teams'},'goal':{'team','author','assist','own','index'},'edit':{'team','author','assist','own','index'},'undo':{'index'}}
             if set(self.payload)-allowed.get(self.action,set()):
                 raise ValueError('Campos de comando desconhecidos')
             if self.action not in ('create','teams'):
@@ -143,13 +143,13 @@ def install(app, Base, Player, db, auth):
             d['teams']=[{'id':i+1,'name':f'Time {i+1}','players':g} for i,g in enumerate(groups)];d['queue']=[t['id'] for t in d['teams']]
         elif act=='next':
             if m and m['status']!='finished':fail('Encerre a partida atual')
-            q=d['queue'][:]
-            if m:
-                a,b=m['teams'];sa,sb=score(m)
-                q=([a]+q+[b]) if sa>sb else ([b]+q+[a]) if sb>sa else q+[a,b]
-            if len(q)<2:fail('Monte os times primeiro')
+            pair=p.get('teams')
+            available=d['queue']+(m['teams'] if m else [])
+            if (not isinstance(pair,list) or len(pair)!=2 or pair[0]==pair[1]
+                    or any(type(i)!=int or i not in available for i in pair)):
+                fail('Escolha dois times diferentes')
             if len(d['matches'])>=200:fail('Limite de partidas por noite atingido')
-            d['matches'].append({'teams':q[:2],'events':[],'status':'ready','elapsed':0,'since':None,'reason':None});d['queue']=q[2:]
+            d['matches'].append({'teams':pair,'events':[],'status':'ready','elapsed':0,'since':None,'reason':None});d['queue']=[i for i in available if i not in pair]
         elif act=='close':
             if m and m['status']!='finished':fail('Encerre a partida primeiro')
             d['closed']=True
