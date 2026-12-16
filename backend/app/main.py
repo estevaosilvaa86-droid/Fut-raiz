@@ -12,6 +12,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from pwdlib import PasswordHash
 from contextlib import asynccontextmanager
 from .logs import get_logger
+from .migrate import migrate
 
 engine = create_engine(os.environ['DATABASE_URL'], pool_pre_ping=True)
 passwords = PasswordHash.recommended()
@@ -87,7 +88,7 @@ def auth(request:Request,s:Session=Depends(db)):
     return a
 @asynccontextmanager
 async def lifespan(app):
-    Base.metadata.create_all(engine)
+    migrate(engine)
     with Session(engine) as s:
         u=os.environ['ADMIN_USER']; p=os.environ['ADMIN_PASSWORD']
         if len(p)<12: raise RuntimeError('Senha admin precisa de 12 caracteres')

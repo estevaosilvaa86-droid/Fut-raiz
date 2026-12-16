@@ -20,14 +20,21 @@ os.chdir(ROOT)  # StaticFiles usa o caminho relativo "frontend"
 sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from backend.app.main import app, Base, engine  # noqa: E402
 
 ADMIN = ('admin', 'senha-de-teste-123')
 
 
+def reset_database():
+    Base.metadata.drop_all(engine)
+    with engine.begin() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS alembic_version'))
+
+
 @pytest.fixture
 def client():
-    Base.metadata.drop_all(engine)
+    reset_database()
     with TestClient(app) as c:
         yield c
 
