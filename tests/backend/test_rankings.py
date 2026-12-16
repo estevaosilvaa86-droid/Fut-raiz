@@ -1,0 +1,54 @@
+from datetime import date
+
+from backend.app.stats import calculate
+
+
+def test_xp_gol_assistencia_vitoria(client, night):
+    night.ok('start')
+    night.ok('goal', {'team': 1, 'author': night.line[0], 'assist': night.line[1]})
+    night.ok('end')
+    rows = {r['id']: r for r in client.get('/api/rankings').json()['players']}
+    assert rows[night.line[0]]['xp'] == 30 + 10
+    assert rows[night.line[1]]['xp'] == 20 + 10
+    assert rows[night.line[5]]['xp'] == 0
+    assert rows[night.keepers[1]]['conceded'] == 1
+    assert rows[night.keepers[0]]['clean'] == 1
+
+
+def test_gol_contra_nao_da_xp_ao_autor(client, night):
+    night.ok('start')
+    night.ok('goal', {'team': 1, 'author': night.line[5], 'own': True})
+    night.ok('end')
+    rows = {r['id']: r for r in client.get('/api/rankings').json()['players']}
+    assert rows[night.line[5]]['goals'] == 0
+
+
+def test_partida_em_andamento_nao_conta(client, night):
+    night.ok('start')
+    night.ok('goal', {'team': 1, 'author': night.line[0]})
+    rows = {r['id']: r for r in client.get('/api/rankings').json()['players']}
+    assert rows[night.line[0]]['xp'] == 0
+
+
+def test_limites_de_nivel():
+    def level(goals):
+        night = {
+            'date': '2026-01-01T00:00:00+00:00',
+            'players': [{'id': 1, 'name': 'A', 'position': 'linha'}],
+            'teams': [{'id': 1, 'players': [1]}, {'id': 2, 'players': []}],
+            'matches': [{'teams': [1, 2], 'status': 'finished',
+                         'events': [{'team': 1, 'author': 1, 'assist': None, 'own': False}] * goals}],
+        }
+        players = [{'id': 1, 'nickname': 'A', 'position': 'linha'}]
+        return calculate([night], players, 'all', date(2026, 1, 1))[0]['level']
+
+    # vitória vale 10: 9 gols + vitória = 280; 10 gols = 310
+    assert level(9) == 'Bronze'
+    assert level(10) == 'Prata'
+    assert level(27) == 'Ouro'
+    assert level(50) == 'Diamante'
+    assert level(100) == 'Lenda'
+
+
+def test_periodo_invalido(client):
+    assert client.get('/api/rankings?period=decada').status_code == 422

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import random, copy, math, hashlib, json
 from fastapi import HTTPException, Depends
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, Integer, JSON
 from sqlalchemy.orm import Mapped, mapped_column, Session
 from pydantic import BaseModel, Field, ConfigDict, StrictInt, StrictBool, model_validator
@@ -10,7 +11,7 @@ from typing import Literal
 LINE_PLAYERS = 5
 TEAM_SIZE = LINE_PLAYERS + 1
 
-def install(app, Base, Player, db, auth):
+def install(app, Base, Player, db, auth, audit, serialize):
     class Night(Base):
         __tablename__='futsal_nights'
         id: Mapped[int]=mapped_column(primary_key=True)
@@ -53,7 +54,7 @@ def install(app, Base, Player, db, auth):
     def public(d): return {k:v for k,v in d.items() if k not in ('_receipts','_last_at')}
     @app.get('/api/live')
     def read(s:Session=Depends(db)):
-        n=current(s,True)
+        n=current(s)
         if not n:return None
         d=copy.deepcopy(n.data)
         projected=reconcile(d)  # Projection only; offline commands can still replay.
@@ -100,7 +101,9 @@ def install(app, Base, Player, db, auth):
             if (sum(x['position']=='goleiro' for x in roster)<2 or
                     sum(x['position']=='linha' for x in roster)<2*LINE_PLAYERS):
                 fail('Selecione pelo menos 2 goleiros e 10 jogadores de linha')
-            d={'date':datetime.now(timezone.utc).isoformat(),'players':roster,'teams':[],'queue':[],'matches':[],'closed':False,'version':1};n=Night(data=d);s.add(n);s.commit();return {**d,'id':n.id,'server_time':now()}
+            d={'date':datetime.now(timezone.utc).isoformat(),'players':roster,'teams':[],'queue':[],'matches':[],'closed':False,'version':1};n=Night(data=d);s.add(n);s.flush()
+            audit(s,'noite.criar',night=n.id,players=ids)
+            s.commit();return {**d,'id':n.id,'server_time':now()}
         if not n:fail('Crie uma noite')
         d=copy.deepcopy(n.data)
         if c.night_id is not None and c.night_id!=n.id:fail('A noite mudou; preserve os registros locais')
@@ -164,7 +167,7 @@ def install(app, Base, Player, db, auth):
                 if act=='goal' and st!='running':fail('Inicie ou retome a partida')
                 idx=p.get('index',len(m['events'])-1)
                 if act!='goal' and (type(idx)!=int or not 0<=idx<len(m['events'])):fail('Lance inexistente')
-                if act=='undo':m['events'].pop(idx)
+                if act=='undo':p={**p,'removed':m['events'].pop(idx)}
                 else:
                     team=p.get('team');author=p.get('author');assist=p.get('assist');own=p.get('own',False)
                     if type(team)!=int or team not in m['teams'] or type(author)!=int or type(own)!=bool or (assist is not None and type(assist)!=int):fail('Gol inválido')
@@ -177,6 +180,7 @@ def install(app, Base, Player, db, auth):
                 if max(score(m))==2:finish(m,'goals',at)
                 elif st=='finished' and m['reason']=='goals':m['status']='paused';m['reason']=None
         d['version']+=1;d['_last_at']=at
+        audit(s,'partida.'+act,night=n.id,match=len(d['matches']),payload=p)
         if c.command_id:
             if len(receipts)>=5000:fail('Limite de comandos por noite atingido')
             receipts[c.command_id]=fingerprint
@@ -205,6 +209,7 @@ def install(app, Base, Player, db, auth):
         if not 0<=c.match<len(d['matches']): fail('Partida inexistente')
         m=d['matches'][c.match]
         if m['status']!='finished': fail('Partida não encerrada')
+        audit(s,'historico.'+c.action,night=night_id,match=c.match,change=c.model_dump(),before=copy.deepcopy(m))
         if c.action=='delete': d['matches'].pop(c.match)
         else:
             events=m['events']
@@ -236,5 +241,14 @@ def install(app, Base, Player, db, auth):
         nights=list(s.scalars(select(Night)))
         if any(not n.data['closed'] for n in nights): fail('Encerre a noite atual primeiro')
         if c.versions!={str(n.id):n.data['version'] for n in nights}: fail('Histórico mudou. Atualize a página')
+        audit(s,'temporada.zerar',backup=[{'id':n.id,'data':n.data} for n in nights])  # cópia para restaurar
         for n in nights:s.delete(n)
         s.commit();return {'ok':True}
+
+    @app.get('/api/admin/export')
+    def export(s:Session=Depends(db),a=Depends(auth)):
+        data={'exported_at':datetime.now(timezone.utc).isoformat(),
+              'players':[serialize(p) for p in s.scalars(select(Player).order_by(Player.id))],
+              'nights':[{'id':n.id,'data':n.data} for n in s.scalars(select(Night).order_by(Night.id))]}
+        name=f"fut-raiz-{datetime.now(timezone.utc):%Y-%m-%d}.json"
+        return JSONResponse(data,headers={'Content-Disposition':f'attachment; filename="{name}"'})
