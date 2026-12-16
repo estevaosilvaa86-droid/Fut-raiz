@@ -1,7 +1,7 @@
 // Testes das regras de exibição em frontend/js/metrics.js. Rodar: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {levelProgress, rankByXp, secondsLeft, elapsedSeconds} from '../frontend/js/metrics.js';
+import {levelProgress, rankByXp, secondsLeft, elapsedSeconds, penaltyLeft} from '../frontend/js/metrics.js';
 
 test('progresso de nível reinicia na promoção e fica completo no máximo', () => {
   const before = levelProgress(299);
@@ -44,4 +44,18 @@ test('relógio respeita pausa, frações, desvio e o fim do tempo', () => {
   assert.equal(secondsLeft({...match, status: 'paused'}, 500), 360);
   assert.equal(secondsLeft({...match, since: null}, 500), 360, 'rodando sem início registrado não conta');
   assert.equal(elapsedSeconds(match, 130), 90);
+});
+
+test('punição de cartão vermelho dura 2 minutos de jogo', () => {
+  const match = {cards: [
+    {team: 1, color: 'yellow', second: 10},
+    {team: 1, color: 'red', second: 30},
+    {team: 2, color: 'red', second: 0}
+  ]};
+  assert.equal(penaltyLeft(match, 1, 30), 120);
+  assert.equal(penaltyLeft(match, 1, 100.5), 50);
+  assert.equal(penaltyLeft(match, 1, 150), 0);
+  assert.equal(penaltyLeft(match, 2, 200), 0);
+  assert.equal(penaltyLeft({}, 1, 0), 0);
+  assert.equal(penaltyLeft({cards: [{team: 1, color: 'yellow', second: 0}]}, 1, 0), 0);
 });
