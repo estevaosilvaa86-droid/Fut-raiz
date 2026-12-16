@@ -1,10 +1,29 @@
-# Fut Raiz
+# Fut Raiz ⚽
 
-Sistema do futsal amador: jogadores, partida ao vivo, ranking de XP, perfis e histórico.
+Sistema para organizar o futsal amador da semana: lista de jogadores, partida ao vivo com cronômetro, ranking por XP, perfil de cada atleta e histórico das noites.
 
-- **Back-end:** FastAPI, SQLAlchemy 2 e Alembic sobre PostgreSQL ([backend/app](backend/app)).
-- **Front-end:** HTML, CSS e JavaScript sem build ([frontend](frontend)).
-- **Produção:** o app roda no Render (Docker, publica a cada push na `main`). O banco fica na Neon.
+**Demonstração:** https://fut-raiz.onrender.com (plano gratuito do Render: o primeiro acesso pode levar uns 30 segundos para acordar)
+
+![Partida ao vivo](docs/img/fut-ao-vivo.png)
+
+| Ranking | Perfil no celular |
+|---|---|
+| ![Ranking](docs/img/fut-ranking.png) | <img src="docs/img/fut-perfil-celular.png" width="260" alt="Perfil no celular"> |
+
+## O que o sistema faz
+- **Partida ao vivo:** tempo único de 7 minutos, gols com assistência, cartão amarelo e vermelho (o vermelho dá 2 minutos de punição) e fila de times na espera.
+- **Ranking por XP:** gol vale 30 XP, assistência 20 e vitória 10; níveis Bronze, Prata, Ouro, Diamante e Lenda. Também tem artilharia, assistências e goleiros.
+- **Perfil do jogador:** estatísticas, aproveitamento e progresso até o próximo nível.
+- **Histórico:** todas as noites com placar, lances e correção pelo administrador.
+- **Visitante x administrador:** qualquer pessoa vê o ranking e o jogo ao vivo; só o admin registra lances.
+- **PWA:** funciona no celular como aplicativo.
+
+## Tecnologias
+- **Back-end:** Python, FastAPI, SQLAlchemy 2 e Alembic sobre PostgreSQL ([backend/app](backend/app)).
+- **Front-end:** HTML, CSS e JavaScript sem framework e sem build ([frontend](frontend)).
+- **Testes:** pytest (71 testes, incluindo concorrência no PostgreSQL) e node:test.
+- **Produção:** Docker no Render, publicado a cada push na `main`; banco PostgreSQL na Neon.
+- **Segurança:** senhas com Argon2, sessão com expiração por inatividade, proteção CSRF, bloqueio progressivo de login, cabeçalhos de segurança e log de auditoria.
 
 ## Organização do back-end
 | Arquivo | Responsabilidade |
@@ -79,3 +98,6 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 - Desfazer ou corrigir um gol da partida atual que tinha terminado por 2 gols reabre a partida como pausada, se o placar cair abaixo de 2. Partida encerrada por tempo ou manualmente continua encerrada. Depois de criar a próxima partida, a anterior só muda pela correção do histórico, com a noite fechada.
 - Fim por tempo: a leitura mostra a partida encerrada aos 7 minutos com `provisional: true` (histórico, ranking e perfil incluídos) até o admin confirmar. Comandos da fila offline com horário anterior ainda entram.
 - Todo comando ao vivo leva `version`, `command_id` (UUID) e `at`. Um comando repetido não é aplicado duas vezes.
+
+---
+Projeto de [Estevão Silva](https://github.com/estevaosilvaa86-droid), estudante de Análise e Desenvolvimento de Sistemas.
