@@ -3,22 +3,22 @@
   color-scheme: dark;
 
   /* Superfícies e texto — tema escuro (padrão) */
-  --bg: #0a0e0c;
-  --bg-glow: #10241a;
-  --surface: #121815;
-  --surface-2: #19211d;
-  --surface-3: #222c27;
-  --border: #2a3530;
-  --border-strong: #3a4842;
-  --text: #eef3f0;
-  --text-muted: #9fb0a7;
-  --text-faint: #7b8c84;
+  --bg: #0d0b12;
+  --bg-glow: #221a38;
+  --surface: #15131c;
+  --surface-2: #1c1925;
+  --surface-3: #26222f;
+  --border: #2f2a3a;
+  --border-strong: #433c52;
+  --text: #f3f0f8;
+  --text-muted: #aba5b8;
+  --text-faint: #847d93;
 
-  /* Destaque principal: verde-gramado */
-  --accent: #2fd27a;
-  --accent-hover: #4be08d;
-  --accent-soft: #2fd27a1f;
-  --on-accent: #03200f;
+  /* Destaque principal: lilás, a cor do Fut Raiz */
+  --accent: #bca5ff;
+  --accent-hover: #cdbbff;
+  --accent-soft: #bca5ff24;
+  --on-accent: #1a1033;
 
   /* Estados do jogo */
   --goal: #2fd27a;
@@ -40,11 +40,11 @@
   --bronze: #d9925b;
 
   /* Cores dos times (marcadores, nunca texto) */
-  --team-1: #2fd27a;
+  --team-1: #bca5ff;
   --team-2: #6cb6ff;
   --team-3: #f2b84b;
   --team-4: #ff8a65;
-  --team-5: #c58cff;
+  --team-5: #34d17f;
   --team-6: #3fd0c9;
 
   /* Tipografia: display condensada para placares, texto legível para o resto */
@@ -107,42 +107,42 @@
 /* Tema claro */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f6f4;
-  --bg-glow: #dcefe3;
+  --bg: #f6f4fa;
+  --bg-glow: #e8defb;
   --surface: #ffffff;
-  --surface-2: #eef2ef;
-  --surface-3: #e2e8e4;
-  --border: #d6ded9;
-  --border-strong: #b9c5be;
-  --text: #0e1512;
-  --text-muted: #4d5c55;
-  --text-faint: #66756e;
+  --surface-2: #efebf6;
+  --surface-3: #e3ddee;
+  --border: #dcd5e7;
+  --border-strong: #bfb5d0;
+  --text: #15121c;
+  --text-muted: #544d63;
+  --text-faint: #6b6479;
 
-  --accent: #0c7f43;
-  --accent-hover: #096a37;
-  --accent-soft: #0c7f4318;
+  --accent: #6a46c2;
+  --accent-hover: #58389f;
+  --accent-soft: #6a46c21a;
   --on-accent: #ffffff;
 
-  --goal: #0c7f43;
-  --win: #0c7f43;
+  --goal: #0a733c;
+  --win: #0a733c;
   --draw: #8a5a00;
   --loss: #c62839;
   --card-yellow: #a77800;
   --card-red: #c62839;
-  --live: #d21f35;
+  --live: #bd1a2e;
   --info: #1f63b8;
-  --win-soft: #0c7f4314;
+  --win-soft: #0a733c14;
   --draw-soft: #8a5a0014;
   --loss-soft: #c6283914;
-  --live-soft: #d21f3514;
+  --live-soft: #bd1a2e14;
 
   --gold: #b88700;
   --silver: #6f7d89;
   --bronze: #a35f2c;
 
-  --shadow-sm: 0 1px 2px #0e15121a;
-  --shadow-md: 0 8px 24px #0e151214;
-  --shadow-lg: 0 20px 48px #0e15121f;
+  --shadow-sm: 0 1px 2px #15121c1a;
+  --shadow-md: 0 8px 24px #15121c14;
+  --shadow-lg: 0 20px 48px #15121c1f;
 }
 
 @media (prefers-reduced-motion: reduce) {

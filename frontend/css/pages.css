@@ -83,6 +83,58 @@
 .level-track-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); }
 .level-track-head strong { font: 700 var(--fs-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .level-track .progress > i { background: linear-gradient(90deg, color-mix(in srgb, var(--level) 70%, var(--accent)), var(--level)); }
+
+/* Cartão do perfil na cor do nível. Sempre escuro com texto claro, nos dois temas,
+   porque o cartão é a identidade do nível. */
+.profile-hero[class*="level-"] {
+  --text: #f7f4fb;
+  --text-muted: #ffffffd9;
+  --surface-3: #ffffff26;
+  --border: #ffffff33;
+  --border-strong: #ffffff4d;
+  --surface-2: #ffffff14;
+  position: relative; overflow: hidden; color: var(--text);
+  background: var(--hero-bg); border: 1px solid var(--hero-border);
+  box-shadow: 0 12px 40px var(--hero-glow);
+}
+.profile-hero[class*="level-"]::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(80% 70% at 100% 0%, #ffffff0f, transparent 60%);
+}
+.profile-hero[class*="level-"] > * { position: relative; }
+.profile-hero[class*="level-"] .profile-emblem { filter: drop-shadow(0 4px 14px var(--hero-glow)); }
+.profile-hero .level { background: #00000038; }
+/* Selos de nível dentro do cartão usam sempre as versões claras das cores. */
+.profile-hero[class*="level-"] { --bronze: #f0b07e; --silver: #e6edf3; --gold: #ffd766; --info: #9fd3ff; }
+.profile-hero .badge.level-lenda { --level: #ffd766; }
+.profile-hero[class*="level-"] .badge-accent { background: #ffffff1f; color: var(--text); }
+:root .profile-hero[class*="level-"] .avatar { background: hsl(var(--avatar-hue) 35% 24%); color: hsl(var(--avatar-hue) 70% 85%); }
+.profile-hero.level-bronze {
+  --level: #f0b07e;
+  --hero-bg: linear-gradient(135deg, #5a3217 0%, #3a2011 55%, #22140b 100%);
+  --hero-border: #b8733f; --hero-glow: #8a4a1f55;
+}
+.profile-hero.level-prata {
+  --level: #e6edf3;
+  --hero-bg: linear-gradient(135deg, #46505a 0%, #30363d 55%, #1d2126 100%);
+  --hero-border: #aab6c2; --hero-glow: #8f9aa555;
+}
+.profile-hero.level-ouro {
+  --level: #ffd766;
+  --hero-bg: linear-gradient(135deg, #5a420a 0%, #3f2f08 55%, #241b05 100%);
+  --hero-border: #d9a92b; --hero-glow: #b8870055;
+}
+.profile-hero.level-diamante {
+  --level: #9fd3ff;
+  --hero-bg: linear-gradient(135deg, #164a78 0%, #10345a 55%, #0a1d34 100%);
+  --hero-border: #5fa8e6; --hero-glow: #2f7cc455;
+}
+.profile-hero.level-lenda {
+  --level: #ffd766;
+  --hero-bg: linear-gradient(135deg, #503896 0%, #35266b 45%, #261a47 70%, #5a450f 100%);
+  --hero-border: #d9a92b; --hero-glow: #8f6be066;
+}
+.profile-hero.level-lenda .profile-id .avatar { box-shadow: 0 0 0 3px #ffd766, 0 0 0 6px #bca5ff; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .form-strip { display: flex; gap: var(--sp-1); }
 .match-list .row { align-items: flex-start; }

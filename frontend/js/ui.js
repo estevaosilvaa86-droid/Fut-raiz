@@ -257,7 +257,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem(THEME_KEY, theme); } catch { /* sem persistência */ }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'light' ? '#f3f6f4' : '#0a0e0c';
+  if (meta) meta.content = theme === 'light' ? '#f6f4fa' : '#0d0b12';
   for (const b of document.querySelectorAll('[data-theme-toggle]')) syncThemeButton(b);
 }
 
