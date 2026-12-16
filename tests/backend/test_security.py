@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from backend.app.main import AuditLog, LoginAttempt, engine
+from backend.app.database import engine
+from backend.app.models import AuditLog, LoginAttempt
 from conftest import ADMIN, new_player
 
 WRONG = {'username': ADMIN[0], 'password': 'senha-errada-1'}
@@ -137,3 +138,17 @@ def test_atualizar_jogador_registra_valor_anterior(client, admin):
     client.put(f"/api/players/{p['id']}", json=body, headers=admin)
     (row,) = audit_rows('jogador.editar')
     assert row['before']['nickname'] == 'Zico'
+
+
+def test_bloqueio_funciona_com_data_sem_fuso(client, monkeypatch):
+    """O SQLite devolve datas sem fuso: o bloqueio precisa tratá-las como UTC."""
+    from backend.app.security import digest, utc
+    naive = datetime.now(timezone.utc).replace(tzinfo=None)
+    assert utc(naive).tzinfo is timezone.utc
+    monkeypatch.setenv('TRUST_PROXY', 'true')
+    with Session(engine) as s:
+        key = digest(f"ip|{ADMIN[0]}|10.0.0.1")
+        s.add(LoginAttempt(key=key, count=5, until=naive.replace(year=naive.year + 1)))
+        s.commit()
+    r = client.post('/api/login', json=RIGHT, headers=from_ip('10.0.0.1'))
+    assert r.status_code == 429 and int(r.headers['retry-after']) > 0

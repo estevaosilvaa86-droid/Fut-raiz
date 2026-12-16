@@ -1,7 +1,8 @@
 import os
 from alembic import context
 from sqlalchemy import create_engine
-from backend.app.main import Base
+from backend.app import models  # noqa: F401  (registra as tabelas)
+from backend.app.database import Base
 
 target_metadata = Base.metadata
 

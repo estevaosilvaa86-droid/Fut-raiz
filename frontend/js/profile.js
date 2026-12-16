@@ -41,7 +41,7 @@ function stats(p) {
   const items = [['Gols', p.goals], ['Assistências', p.assists], ['Partidas', p.games], ['Vitórias', p.wins],
     ['Empates', p.draws], ['Derrotas', p.losses], ['Aproveitamento', p.win_rate.toFixed(0) + '%'], ['XP total', p.xp]];
   if (p.yellow || p.red) items.push(['Cartões amarelos', p.yellow], ['Cartões vermelhos', p.red]);
-  if (p.position === 'goleiro') {
+  if (p.keeper_games > 0 || p.position === 'goleiro') {
     items.push(['Gols sofridos', p.conceded], ['Média sofrida', p.average === null ? '—' : p.average.toFixed(2)], ['Sem sofrer gols', p.clean]);
   }
   return h('section', {'aria-labelledby': 'statsTitle'},

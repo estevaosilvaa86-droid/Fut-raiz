@@ -61,7 +61,7 @@ def test_cartao_nao_mexe_no_placar_e_entra_no_ranking(client, night):
 def test_partidas_antigas_sem_cartoes_continuam_funcionando(client, night):
     from sqlalchemy.orm import Session
     from sqlalchemy import select
-    from backend.app.main import Base, engine
+    from backend.app.database import Base, engine
     night.ok('start')
     night.ok('end')
     Night = Base.metadata.tables['futsal_nights']

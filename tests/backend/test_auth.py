@@ -57,7 +57,8 @@ def test_sessao_cai_depois_de_2_horas_sem_uso(client, admin):
     from datetime import datetime, timedelta, timezone
     from sqlalchemy import update
     from sqlalchemy.orm import Session
-    from backend.app.main import Auth, engine
+    from backend.app.database import engine
+    from backend.app.models import Auth
     assert client.get('/api/me').status_code == 200
     with Session(engine) as s:
         s.execute(update(Auth).values(last_seen=datetime.now(timezone.utc) - timedelta(hours=1)))

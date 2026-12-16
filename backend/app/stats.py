@@ -1,32 +1,80 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-def calculate(nights, players, period, today):
-    rows={p['id']:{**p,'games':0,'wins':0,'goals':0,'assists':0,'conceded':0,'clean':0,'xp':0,'yellow':0,'red':0} for p in players}
+LOCAL_TZ = ZoneInfo('America/Manaus')
+XP_GOAL = 30
+XP_ASSIST = 20
+XP_WIN = 10
+LEVELS = [(3000, 'Lenda'), (1500, 'Diamante'), (800, 'Ouro'), (300, 'Prata'), (0, 'Bronze')]
+COUNTERS = ('games', 'wins', 'goals', 'assists', 'keeper_games', 'conceded', 'clean', 'xp', 'yellow', 'red')
+
+
+def today():
+    return datetime.now(LOCAL_TZ).date()
+
+
+def xp_for(goals, assists, wins):
+    return XP_GOAL * goals + XP_ASSIST * assists + XP_WIN * wins
+
+
+def level_for(xp):
+    return next(name for threshold, name in LEVELS if xp >= threshold)
+
+
+def empty_row(player):
+    return {**player, **dict.fromkeys(COUNTERS, 0)}
+
+
+def in_period(night, period, day):
+    date = datetime.fromisoformat(night['date']).astimezone(LOCAL_TZ).date()
+    if period == 'month':
+        return (date.year, date.month) == (day.year, day.month)
+    if period == 'year':
+        return date.year == day.year
+    return True
+
+
+def count_match(rows, m, teams, positions):
+    """Soma jogos, vitórias, gols, assistências e cartões de uma partida encerrada.
+
+    Gols sofridos contam pela posição do jogador naquela noite, não pela posição atual.
+    """
+    a, b = m['teams']
+    goals = {i: sum(e['team'] == i for e in m['events']) for i in (a, b)}
+    for own, other in ((a, b), (b, a)):
+        for pid in teams[own]:
+            row = rows[pid]
+            row['games'] += 1
+            if goals[own] > goals[other]:
+                row['wins'] += 1
+            if positions[pid] == 'goleiro':
+                row['keeper_games'] += 1
+                row['conceded'] += goals[other]
+                row['clean'] += int(goals[other] == 0)
+    for e in m['events']:
+        if not e['own']:
+            rows[e['author']]['goals'] += 1
+            if e['assist'] is not None:
+                rows[e['assist']]['assists'] += 1
+    for c in m.get('cards', []):
+        rows[c['player']][c['color']] += 1
+
+
+def calculate(nights, players, period, day):
+    """Estatísticas e XP de cada jogador nas noites do período. O XP nunca é salvo: sai dos lances."""
+    rows = {p['id']: empty_row(p) for p in players}
     for night in nights:
-        date=datetime.fromisoformat(night['date']).astimezone(ZoneInfo('America/Manaus')).date()
-        if period=='month' and (date.year,date.month)!=(today.year,today.month): continue
-        if period=='year' and date.year!=today.year: continue
-        for p in night['players']:
-            rows.setdefault(p['id'],{**p,'nickname':p['name'],'games':0,'wins':0,'goals':0,'assists':0,'conceded':0,'clean':0,'xp':0,'yellow':0,'red':0})
-        teams={t['id']:t['players'] for t in night['teams']}
+        if not in_period(night, period, day):
+            continue
+        for p in night['players']:  # quem jogou e depois saiu do cadastro continua contando
+            rows.setdefault(p['id'], empty_row({**p, 'nickname': p['name']}))
+        teams = {t['id']: t['players'] for t in night['teams']}
+        positions = {p['id']: p['position'] for p in night['players']}
         for m in night['matches']:
-            if m['status']!='finished': continue
-            a,b=m['teams']; score={i:sum(e['team']==i for e in m['events']) for i in (a,b)}
-            for i,j in ((a,b),(b,a)):
-                for pid in teams[i]:
-                    r=rows[pid];r['games']+=1
-                    if score[i]>score[j]:r['wins']+=1
-                    if r['position']=='goleiro':
-                        r['conceded']+=score[j];r['clean']+=int(score[j]==0)
-            for e in m['events']:
-                if not e['own']:
-                    rows[e['author']]['goals']+=1
-                    if e['assist'] is not None:rows[e['assist']]['assists']+=1
-            for c in m.get('cards',[]):
-                rows[c['player']][c['color']]+=1
-    for r in rows.values():
-        r['xp']=30*r['goals']+20*r['assists']+10*r['wins']
-        r['level']=next(name for threshold,name in [(3000,'Lenda'),(1500,'Diamante'),(800,'Ouro'),(300,'Prata'),(0,'Bronze')] if r['xp']>=threshold)
-        r['average']=r['conceded']/r['games'] if r['games'] else None
+            if m['status'] == 'finished':
+                count_match(rows, m, teams, positions)
+    for row in rows.values():
+        row['xp'] = xp_for(row['goals'], row['assists'], row['wins'])
+        row['level'] = level_for(row['xp'])
+        row['average'] = row['conceded'] / row['keeper_games'] if row['keeper_games'] else None
     return list(rows.values())
