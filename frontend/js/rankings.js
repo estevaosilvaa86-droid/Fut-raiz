@@ -25,10 +25,10 @@ const TABS = {
     detail: p => `${plural(p.games, 'jogo')} · ${plural(p.goals, 'gol')}`
   },
   keepers: {
-    rows: d => d.players.filter(p => p.position === 'goleiro' && p.games >= d.minimum_keeper_games),
+    rows: d => d.players.filter(p => p.keeper_games >= d.minimum_keeper_games),
     sort: (a, b) => a.average - b.average || b.clean - a.clean,
     value: p => [p.average.toFixed(2), 'sofr./jogo'],
-    detail: p => `${p.clean} sem sofrer gols · ${plural(p.games, 'jogo')}`,
+    detail: p => `${p.clean} sem sofrer gols · ${plural(p.keeper_games, 'jogo')} no gol`,
     empty: d => `Goleiros precisam de pelo menos ${d.minimum_keeper_games} jogos no período.`
   }
 };
@@ -88,6 +88,7 @@ function render() {
   const podium = rows.slice(0, 3);
   const order = [podium[1], podium[0], podium[2]];
   panel.replaceChildren(
+    state.data.provisional ? h('p', {class: 'field-hint', text: 'Inclui partida encerrada por tempo que ainda não foi confirmada na quadra.'}) : '',
     meChip(rows, me) || '',
     h('div', {class: 'card podium-card'},
       h('div', {class: 'podium'}, order.map(p => p ? podiumSpot(p, rows.indexOf(p) + 1, tab, me) : h('span')))),

@@ -10,7 +10,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 DB_FILE = Path(tempfile.mkdtemp()) / 'fut-raiz-test.db'
 os.environ.update(
-    DATABASE_URL=f'sqlite:///{DB_FILE.as_posix()}',
+    # TEST_DATABASE_URL roda a suíte num Postgres descartável; sem ela, usa SQLite.
+    DATABASE_URL=os.getenv('TEST_DATABASE_URL', f'sqlite:///{DB_FILE.as_posix()}'),
     ADMIN_USER='admin',
     ADMIN_PASSWORD='senha-de-teste-123',
     COOKIE_SECURE='false',
@@ -21,7 +22,9 @@ sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
-from backend.app.main import app, Base, engine  # noqa: E402
+from backend.app.main import app  # noqa: E402
+from backend.app.database import Base, engine  # noqa: E402
+from backend.app.match import integrity_problems  # noqa: E402
 
 ADMIN = ('admin', 'senha-de-teste-123')
 
@@ -76,6 +79,7 @@ class Live:
     def ok(self, action, payload=None, **override):
         r = self.send(action, payload, **override)
         assert r.status_code == 200, r.text
+        assert integrity_problems(self.state) == []  # todo comando aceito deixa o JSON íntegro
         return self.state
 
 

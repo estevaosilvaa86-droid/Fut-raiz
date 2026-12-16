@@ -6,6 +6,17 @@ Sistema do futsal amador: jogadores, partida ao vivo, ranking de XP, perfis e hi
 - **Front-end:** HTML, CSS e JavaScript sem build ([frontend](frontend)).
 - **Produção:** o app roda no Render (Docker, publica a cada push na `main`). O banco fica na Neon.
 
+## Organização do back-end
+| Arquivo | Responsabilidade |
+|---|---|
+| `main.py` | Monta o app: middlewares, cabeçalhos de segurança, erros e rotas |
+| `database.py`, `models.py`, `migrate.py` | Conexão, tabelas e migrations |
+| `schemas.py` | Formato aceito em cada requisição |
+| `security.py`, `audit.py`, `logs.py` | Sessão, CSRF, bloqueio de login, auditoria e logs |
+| `match.py` | Regras da noite e da partida (puras, sem banco nem HTTP) |
+| `stats.py`, `profiles.py` | XP, níveis, ranking e perfil |
+| `routes/` | Uma rota por assunto: `auth`, `players`, `public`, `live`, `admin` |
+
 ## Rodar localmente
 1. Instale o Docker Desktop.
 2. Copie `.env.example` para `.env` e troque as senhas. A senha do admin precisa de pelo menos 12 caracteres.
@@ -25,7 +36,8 @@ A sessão do admin dura até 12 h e cai após 2 h sem uso. A senha do admin vem 
 ## Testes
 ```
 pip install -r backend/requirements-dev.txt
-python -m pytest          # back-end
+python -m pytest          # back-end (SQLite)
+# no Postgres: defina TEST_DATABASE_URL=postgresql+psycopg://... antes
 node --test tests/        # cálculos do front
 ```
 
@@ -64,4 +76,6 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 - Gol vale 30 XP, assistência 20 e vitória 10.
 - Níveis: Bronze (0), Prata (300), Ouro (800), Diamante (1500) e Lenda (3000).
 - Cartões: amarelo ou vermelho (`card` com `team`, `player`, `color`). O segundo amarelo do jogador na partida vira vermelho. O vermelho expulsa o jogador da partida e deixa o time 2 minutos de jogo em punição. Cartão não mexe no XP.
+- Desfazer ou corrigir um gol da partida atual que tinha terminado por 2 gols reabre a partida como pausada, se o placar cair abaixo de 2. Partida encerrada por tempo ou manualmente continua encerrada. Depois de criar a próxima partida, a anterior só muda pela correção do histórico, com a noite fechada.
+- Fim por tempo: a leitura mostra a partida encerrada aos 7 minutos com `provisional: true` (histórico, ranking e perfil incluídos) até o admin confirmar. Comandos da fila offline com horário anterior ainda entram.
 - Todo comando ao vivo leva `version`, `command_id` (UUID) e `at`. Um comando repetido não é aplicado duas vezes.

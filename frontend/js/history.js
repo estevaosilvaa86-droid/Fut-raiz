@@ -1,7 +1,9 @@
 // Histórico público: noites com o resultado de cada partida, data e artilheiros.
-import {$, h, icon, api, mountShell, stateView, errorView, skeleton, fmtDate} from './ui.js';
+import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate} from './ui.js';
 
 const STATUS_LABEL = {ready: 'Preparando', running: 'Em andamento', paused: 'Pausada'};
+const PAGE = 10;
+let loaded = [];
 
 mountShell();
 
@@ -28,7 +30,8 @@ function gameCard(match, index, night) {
     h('b', {class: finished && own > other ? 'winner' : null, text: team(id).name}));
   return h('li', {class: 'game'},
     h('div', {class: 'scorers'}, h('span', {text: `Jogo ${index + 1}`}),
-      finished ? null : h('span', {class: 'badge badge-live', text: STATUS_LABEL[match.status] || match.status})),
+      finished ? null : h('span', {class: 'badge badge-live', text: STATUS_LABEL[match.status] || match.status}),
+      match.provisional ? h('span', {class: 'badge', text: 'Provisório'}) : null),
     h('div', {class: 'game-line', 'aria-label': `${team(a).name} ${sa} a ${sb} ${team(b).name}`},
       side(a, sa, sb, 'team-a'),
       h('span', {class: 'game-score', 'aria-hidden': 'true', text: `${sa} × ${sb}`}),
@@ -62,16 +65,47 @@ function nightCard(night, open) {
         : h('p', {class: 'muted', text: 'Nenhuma partida disputada nesta noite.'})));
 }
 
+/** Busca a próxima página de noites; devolve true se pode haver mais. */
+async function fetchPage() {
+  const before = loaded.at(-1)?.id;
+  const page = await api(`nights?limit=${PAGE}` + (before ? `&before=${before}` : ''));
+  loaded.push(...page);
+  return page.length === PAGE;
+}
+
+function summaryText(more) {
+  const matches = loaded.reduce((n, night) => n + night.matches.length, 0);
+  return loaded.length ? `${loaded.length}${more ? '+' : ''} noites · ${matches} partidas` : '';
+}
+
+function moreButton() {
+  const more = button('Carregar noites anteriores', async () => {
+    more.disabled = true;
+    try {
+      const start = loaded.length;
+      const hasMore = await fetchPage();
+      more.before(...loaded.slice(start).map(night => nightCard(night, false)));
+      $('summary').textContent = summaryText(hasMore);
+      if (hasMore) more.disabled = false;
+      else more.remove();
+    } catch (e) {
+      toast(e.message, 'error');
+      more.disabled = false;
+    }
+  }, {variant: 'btn-ghost btn-block'});
+  return more;
+}
+
 async function load() {
   const root = $('nights');
   root.setAttribute('aria-busy', 'true');
   root.replaceChildren(skeleton(4, 'card'));
   try {
-    const nights = await api('nights');
-    const matches = nights.reduce((n, night) => n + night.matches.length, 0);
-    $('summary').textContent = nights.length ? `${nights.length} noites · ${matches} partidas` : '';
-    root.replaceChildren(...(nights.length
-      ? nights.map((night, i) => nightCard(night, i === 0))
+    loaded = [];
+    const hasMore = await fetchPage();
+    $('summary').textContent = summaryText(hasMore);
+    root.replaceChildren(...(loaded.length
+      ? [...loaded.map((night, i) => nightCard(night, i === 0)), hasMore ? moreButton() : '']
       : [stateView({iconName: 'history', title: 'Nenhuma noite registrada',
         text: 'Os resultados aparecem aqui depois da primeira noite de futsal.',
         action: h('a', {class: 'btn btn-primary', href: '/live.html'}, icon('live'), 'Ir para a quadra')})]));
