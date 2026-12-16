@@ -5,10 +5,53 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b0e12",
-  "theme_color": "#11161c",
+  "background_color": "#0a0e0c",
+  "theme_color": "#0a0e0c",
   "icons": [
-    {"src": "/assets/fr-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/assets/fr-512.png", "sizes": "512x512", "type": "image/png"}
+    {
+      "src": "/assets/fr-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/fr-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/fr-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "Placar ao vivo, ranking e estatísticas do futsal de segunda.",
+  "orientation": "any",
+  "categories": [
+    "sports"
+  ],
+  "shortcuts": [
+    {
+      "name": "Quadra ao vivo",
+      "url": "/live.html",
+      "icons": [
+        {
+          "src": "/assets/fr-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Ranking",
+      "url": "/rankings.html",
+      "icons": [
+        {
+          "src": "/assets/fr-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

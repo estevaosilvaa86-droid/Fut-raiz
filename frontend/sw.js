@@ -1,10 +1,9 @@
 // FUT-RAIZ: cache exclusivo da interface offline da quadra.
-const CACHE = 'futraiz-live-v21';
-const ASSETS = ['/live.html', '/live.js', '/style.css', '/navigation.css',
-  '/login.html', '/login.css', '/login.js',
-  '/mobile.js', '/manifest.webmanifest',
-  '/assets/fr-180.png', '/assets/fr-192.png', '/assets/fr-512.png',
-  '/assets/devcore-original.png'];
+const CACHE = 'futraiz-live-v23';
+const ASSETS = ['/live.html', '/js/live.js', '/js/ui.js', '/js/metrics.js', '/js/theme.js',
+  '/css/tokens.css', '/css/ui.css', '/css/pages.css', '/css/live.css',
+  '/login.html', '/js/login.js', '/manifest.webmanifest', '/assets/icons.svg',
+  '/assets/fr-180.png', '/assets/fr-192.png', '/assets/fr-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -25,7 +24,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   const offlineAsset = ASSETS.includes(url.pathname);
-  const profileAsset = ['/profile.html','/profile.js','/profile.css','/ranks.css'].includes(url.pathname) || url.pathname.startsWith('/assets/ranks/');
+  const profileAsset = ['/profile.html', '/js/profile.js'].includes(url.pathname) || url.pathname.startsWith('/assets/ranks/');
   if (!offlineAsset && !profileAsset && request.mode !== 'navigate') return;
   event.respondWith((async () => {
     try {

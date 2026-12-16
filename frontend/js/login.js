@@ -1,4 +1,5 @@
-'use strict';
+// Login do administrador.
+import {themeButton} from './ui.js';
 
 const form = document.getElementById('loginForm');
 const username = document.getElementById('username');
@@ -6,9 +7,12 @@ const password = document.getElementById('password');
 const togglePassword = document.getElementById('togglePassword');
 const submit = document.getElementById('submitLogin');
 const message = document.getElementById('loginMessage');
-function setMessage(text, state = 'error') {
-  message.dataset.state = state;
+
+document.getElementById('themeSlot').append(themeButton());
+
+function setMessage(text) {
   message.textContent = text;
+  for (const input of [username, password]) input.setAttribute('aria-invalid', String(Boolean(text) && !input.value.trim()));
 }
 
 function setBusy(busy) {
@@ -21,9 +25,9 @@ togglePassword.addEventListener('click', () => {
   password.type = visible ? 'password' : 'text';
   togglePassword.setAttribute('aria-pressed', String(!visible));
   togglePassword.setAttribute('aria-label', visible ? 'Mostrar senha' : 'Ocultar senha');
+  togglePassword.querySelector('use').setAttribute('href', `/assets/icons.svg#${visible ? 'eye' : 'eye-off'}`);
   password.focus();
 });
-
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -42,15 +46,14 @@ form.addEventListener('submit', async event => {
     const response = await fetch('/api/login', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({username:user, password:secret}),
+      body: JSON.stringify({username: user, password: secret}),
       cache: 'no-store'
     });
     let payload = {};
-    try { payload = await response.json(); } catch {}
+    try { payload = await response.json(); } catch { /* resposta sem JSON */ }
 
     if (!response.ok) {
-      const detail = typeof payload.detail === 'string' ? payload.detail : 'Não foi possível autenticar.';
-      setMessage(detail);
+      setMessage(typeof payload.detail === 'string' ? payload.detail : 'Não foi possível autenticar.');
       return;
     }
 
@@ -64,7 +67,7 @@ form.addEventListener('submit', async event => {
 
 (async () => {
   try {
-    const response = await fetch('/api/me', {cache:'no-store'});
+    const response = await fetch('/api/me', {cache: 'no-store'});
     if (response.ok) window.location.replace('/');
   } catch {
     setMessage('Não foi possível verificar sua sessão.');
