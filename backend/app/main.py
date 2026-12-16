@@ -139,8 +139,7 @@ def players(request:Request,s:Session=Depends(db)):
     rows=[serialize(p) for p in s.scalars(select(Player).order_by(Player.nickname))]
     if not private:
         for row in rows:
-            row['name']=row['nickname']
-            if os.getenv('PUBLIC_PHOTOS','false')!='true': row['photo']=None
+            row['name']=row['nickname']  # nome completo é privado; a foto é pública
     return rows
 def values(data):
     v=data.model_dump();v['name']=v['name'].strip();v['nickname']=v['nickname'].strip()

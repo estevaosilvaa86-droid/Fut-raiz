@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0d0b12">
+  <title>Fut Raiz | Jogadores</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/fr-192.png">
+  <link rel="apple-touch-icon" href="/assets/fr-180.png">
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/players.js"></script>
+</head>
+<body data-page="players">
+  <main id="main" class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Elenco</p>
+        <h1>Jogadores</h1>
+        <p id="count" aria-live="polite"></p>
+      </div>
+      <button type="button" id="newPlayer" class="btn btn-primary fab" hidden>
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus"/></svg>Novo jogador
+      </button>
+    </div>
+
+    <div class="toolbar" role="search">
+      <div class="input-icon">
+        <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg>
+        <label for="search" class="sr-only">Buscar jogador</label>
+        <input id="search" class="input" type="search" placeholder="Buscar por nome ou apelido" autocomplete="off">
+      </div>
+      <label class="sr-only" for="position">Posição</label>
+      <select id="position" class="select">
+        <option value="all">Todas as posições</option>
+        <option value="linha">Linha</option>
+        <option value="goleiro">Goleiros</option>
+      </select>
+      <label class="sr-only" for="sort">Ordenar</label>
+      <select id="sort" class="select">
+        <option value="xp">Maior XP</option>
+        <option value="goals">Mais gols</option>
+        <option value="name">Nome (A–Z)</option>
+      </select>
+    </div>
+
+    <div class="chips" role="group" aria-label="Situação">
+      <button type="button" class="chip" data-status="active" aria-pressed="true">Ativos</button>
+      <button type="button" class="chip" data-status="inactive" aria-pressed="false">Inativos</button>
+      <button type="button" class="chip" data-status="all" aria-pressed="false">Todos</button>
+    </div>
+
+    <div id="list" aria-busy="true"></div>
+  </main>
+</body>
+</html>

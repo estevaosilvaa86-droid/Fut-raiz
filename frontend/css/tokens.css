@@ -1,0 +1,154 @@
+/* Design tokens do Fut Raiz: única fonte de cores, tipografia, espaçamentos, raios, sombras e tempos. */
+:root {
+  color-scheme: dark;
+
+  /* Superfícies e texto — tema escuro (padrão) */
+  --bg: #0d0b12;
+  --bg-glow: #221a38;
+  --surface: #15131c;
+  --surface-2: #1c1925;
+  --surface-3: #26222f;
+  --border: #2f2a3a;
+  --border-strong: #433c52;
+  --text: #f3f0f8;
+  --text-muted: #aba5b8;
+  --text-faint: #847d93;
+
+  /* Destaque principal: lilás, a cor do Fut Raiz */
+  --accent: #bca5ff;
+  --accent-hover: #cdbbff;
+  --accent-soft: #bca5ff24;
+  --on-accent: #1a1033;
+
+  /* Estados do jogo */
+  --goal: #2fd27a;
+  --win: #34d17f;
+  --draw: #f2b84b;
+  --loss: #ff6b78;
+  --card-yellow: #ffd23f;
+  --card-red: #ff4757;
+  --live: #ff4d5e;
+  --info: #6cb6ff;
+  --win-soft: #34d17f1f;
+  --draw-soft: #f2b84b1f;
+  --loss-soft: #ff6b781f;
+  --live-soft: #ff4d5e24;
+
+  /* Medalhas do pódio */
+  --gold: #f5c443;
+  --silver: #c9d3dc;
+  --bronze: #d9925b;
+
+  /* Cores dos times (marcadores, nunca texto) */
+  --team-1: #bca5ff;
+  --team-2: #6cb6ff;
+  --team-3: #f2b84b;
+  --team-4: #ff8a65;
+  --team-5: #34d17f;
+  --team-6: #3fd0c9;
+
+  /* Tipografia: display condensada para placares, texto legível para o resto */
+  --font-display: "Bahnschrift", "DIN Alternate", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --fs-score: clamp(4.5rem, 24vw, 9rem);
+  --fs-clock: clamp(2.75rem, 14vw, 5rem);
+  --lh-tight: 1.1;
+  --lh-body: 1.5;
+
+  /* Espaçamentos (escala de 4px) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Raios */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-full: 999px;
+
+  /* Sombras */
+  --shadow-sm: 0 1px 2px #0006;
+  --shadow-md: 0 8px 24px #0007;
+  --shadow-lg: 0 20px 48px #000a;
+  --ring: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
+
+  /* Movimento */
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 300ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* Estrutura */
+  --tap: 44px;
+  --topbar-h: 56px;
+  --bottomnav-h: 64px;
+  --sidebar-w: 248px;
+  --content-max: 1120px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* Tema claro */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f4fa;
+  --bg-glow: #e8defb;
+  --surface: #ffffff;
+  --surface-2: #efebf6;
+  --surface-3: #e3ddee;
+  --border: #dcd5e7;
+  --border-strong: #bfb5d0;
+  --text: #15121c;
+  --text-muted: #544d63;
+  --text-faint: #6b6479;
+
+  --accent: #6a46c2;
+  --accent-hover: #58389f;
+  --accent-soft: #6a46c21a;
+  --on-accent: #ffffff;
+
+  --goal: #0a733c;
+  --win: #0a733c;
+  --draw: #8a5a00;
+  --loss: #c62839;
+  --card-yellow: #a77800;
+  --card-red: #c62839;
+  --live: #bd1a2e;
+  --info: #1f63b8;
+  --win-soft: #0a733c14;
+  --draw-soft: #8a5a0014;
+  --loss-soft: #c6283914;
+  --live-soft: #bd1a2e14;
+
+  --gold: #b88700;
+  --silver: #6f7d89;
+  --bronze: #a35f2c;
+
+  --shadow-sm: 0 1px 2px #15121c1a;
+  --shadow-md: 0 8px 24px #15121c14;
+  --shadow-lg: 0 20px 48px #15121c1f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

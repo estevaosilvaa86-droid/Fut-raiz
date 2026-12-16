@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
-import random, copy, math, hashlib, json, os
-from fastapi import HTTPException, Depends, Request
+import random, copy, math, hashlib, json
+from fastapi import HTTPException, Depends
 from sqlalchemy import select, Integer, JSON
 from sqlalchemy.orm import Mapped, mapped_column, Session
 from pydantic import BaseModel, Field, ConfigDict, StrictInt, StrictBool, model_validator
@@ -74,20 +74,13 @@ def install(app, Base, Player, db, auth):
         for r in rows:r['level']=levels[r['id']]
         return {'players':rows,'minimum_keeper_games':2 if period=='night' else 5}
     @app.get('/api/players/{player_id}/profile')
-    def profile(player_id:int,request:Request,s:Session=Depends(db)):
+    def profile(player_id:int,s:Session=Depends(db)):
         from .profiles import build_profile
-        try:
-            auth(request,s)
-            private=True
-        except HTTPException as exc:
-            if exc.status_code!=401: raise
-            private=False
         player=s.get(Player,player_id)
         if not player: raise HTTPException(404,'Jogador não encontrado')
         players=[{k:getattr(p,k) for k in ('id','name','nickname','position','photo','active')} for p in s.scalars(select(Player))]
         for row in players:
-            row['name']=row['nickname']
-            if not private and os.getenv('PUBLIC_PHOTOS','false')!='true': row['photo']=None
+            row['name']=row['nickname']  # nome completo é privado; a foto é pública
         nights=[{'id':n.id,**public(n.data)} for n in s.scalars(select(Night).order_by(Night.id))]
         return build_profile(player_id,players,nights)
     @app.post('/api/live')
