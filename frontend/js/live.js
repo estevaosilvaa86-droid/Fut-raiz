@@ -1,6 +1,6 @@
 // Quadra ao vivo: placar, cronômetro, gols e fila de times, com fila offline de comandos.
 import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, fmtClock} from './ui.js';
-import {MATCH_SECONDS, elapsedSeconds, secondsLeft} from './metrics.js';
+import {MATCH_SECONDS, elapsedSeconds, secondsLeft, penaltyLeft} from './metrics.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'futraiz-live-v5';
@@ -122,6 +122,11 @@ function save() {
   }));
 }
 
+/** Jogadores expulsos (cartão vermelho) na partida. */
+function expelled(m) {
+  return new Set((m.cards || []).filter(c => c.color === 'red').map(c => c.player));
+}
+
 function localApply(state, c) {
   const x = structuredClone(state), m = x.matches.at(-1), at = c.at, p = c.payload;
   const elapsed = () => Math.min(MATCH_SECONDS, m.elapsed + (m.status === 'running' ? Math.max(0, at - m.since) : 0));
@@ -157,6 +162,7 @@ function localApply(state, c) {
     case 'undo': {
       if (!m) throw Error('Crie uma partida');
       if (c.action === 'goal' && m.status !== 'running') throw Error('Inicie ou retome a partida');
+      if (c.action === 'goal' && [p.author, p.assist].some(id => expelled(m).has(id))) throw Error('Jogador expulso não participa do lance');
       const st = m.status;
       if (c.action === 'undo') m.events.splice(p.index, 1);
       else {
@@ -175,13 +181,25 @@ function localApply(state, c) {
       else if (st === 'finished' && m.reason === 'goals') { m.status = 'paused'; m.reason = null; }
       break;
     }
+    case 'card': {
+      if (!m || !['running', 'paused'].includes(m.status)) throw Error('Inicie a partida para dar cartão');
+      if (expelled(m).has(p.player)) throw Error('Jogador já expulso');
+      m.cards ??= [];
+      const secondYellow = p.color === 'yellow' && m.cards.some(k => k.player === p.player);
+      m.cards.push({team: p.team, player: p.player, color: secondYellow ? 'red' : p.color, second_yellow: secondYellow, second: Math.floor(elapsed())});
+      break;
+    }
+    case 'uncard':
+      if (!m?.cards?.[p.index]) throw Error('Cartão inexistente');
+      m.cards.splice(p.index, 1);
+      break;
     case 'next': {
       if (m && m.status !== 'finished') throw Error('Encerre a partida atual');
       const available = [...x.queue, ...(m?.teams || [])];
       const pair = p.teams;
       if (!Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1] ||
           pair.some(id => !available.includes(id))) throw Error('Escolha dois times diferentes');
-      x.matches.push({teams: pair, events: [], status: 'ready', elapsed: 0, since: null, reason: null});
+      x.matches.push({teams: pair, events: [], cards: [], status: 'ready', elapsed: 0, since: null, reason: null});
       x.queue = available.filter(id => !pair.includes(id));
       break;
     }
@@ -327,6 +345,11 @@ function tick() {
   clock.dataset.urgent = String(urgent);
   board.dataset.clock = urgent ? 'urgent' : 'normal';
   board.style.setProperty('--match-progress', `${Math.min(100, elapsed / MATCH_SECONDS * 100)}%`);
+  for (const pen of board.querySelectorAll('.penalty')) {
+    const rest = penaltyLeft(m, Number(pen.dataset.team), elapsed);
+    const label = rest ? 'Punição ' + fmtClock(rest) : '';
+    if (pen.textContent !== label) pen.textContent = label;
+  }
   if (left === 0 && (m.status === 'running' || d.expiry_pending) && !busy && !editing && !refreshPromise && csrf && !blocked) {
     cmd('expire');
   }
@@ -376,6 +399,8 @@ function closeGoalDialog() {
 function goal(teamId, index = null) {
   editing = true;
   const m = d.matches.at(-1), old = index === null ? null : m.events[index], box = $('goalform');
+  const out = index === null ? expelled(m) : new Set();
+  const onCourt = id => team(id).players.filter(i => !out.has(i));
   box.replaceChildren();
   const head = el('div', '', box, 'modal-head');
   el('h2', index === null ? 'Registrar gol' : 'Corrigir lance', head).id = 'goalTitle';
@@ -388,7 +413,7 @@ function goal(teamId, index = null) {
   function options() {
     fields.replaceChildren();
     const id = Number(side.value), own = kind.value === 'own';
-    author = choiceGroup(fields, own ? 'Quem fez contra' : 'Autor do gol', team(own ? m.teams.find(i => i !== id) : id).players.map(i => [i, name(i)]), old?.author, {group: 'g-author'});
+    author = choiceGroup(fields, own ? 'Quem fez contra' : 'Autor do gol', onCourt(own ? m.teams.find(i => i !== id) : id).map(i => [i, name(i)]), old?.author, {group: 'g-author'});
     function assists() {
       assist?.remove();
       assist = null;
@@ -396,7 +421,7 @@ function goal(teamId, index = null) {
         assist = choiceGroup(
           fields,
           'Assistência',
-          [['', 'Sem assistência'], ...team(id).players.filter(i => i !== Number(author.value)).map(i => [i, name(i)])],
+          [['', 'Sem assistência'], ...onCourt(id).filter(i => i !== Number(author.value)).map(i => [i, name(i)])],
           old?.assist ?? '',
           {group: 'g-assist', fallbackFirst: true}
         );
@@ -421,6 +446,39 @@ function goal(teamId, index = null) {
     editing = false;
     closeGoalDialog();
     cmd(index === null ? 'goal' : 'edit', p);
+  }, {variant: 'btn-primary', iconName: 'check'});
+  $('goalDialog').showModal();
+}
+
+/* ---------- Cartões (diálogo) ---------- */
+function cardDialog() {
+  editing = true;
+  const m = d.matches.at(-1), box = $('goalform'), out = expelled(m);
+  box.replaceChildren();
+  const head = el('div', '', box, 'modal-head');
+  el('h2', 'Dar cartão', head).id = 'goalTitle';
+  iconBtn(head, 'x', 'Cancelar', closeGoalDialog);
+  const body = el('div', '', box, 'modal-body');
+  const color = choiceGroup(body, 'Cartão', [['yellow', 'Amarelo'], ['red', 'Vermelho']], 'yellow', {group: 'c-color', segmented: true});
+  const side = choiceGroup(body, 'Time', m.teams.map(i => [i, team(i).name, teamColor(teamIndex(i))]), m.teams[0], {group: 'c-side'});
+  const fields = el('div', '', body, 'form-grid');
+  let player;
+  function playerOptions() {
+    fields.replaceChildren();
+    const warned = new Set((m.cards || []).map(c => c.player));
+    const ids = team(Number(side.value)).players.filter(i => !out.has(i));
+    player = choiceGroup(fields, 'Jogador', ids.map(i => [i, name(i) + (warned.has(i) ? ' (tem amarelo)' : '')]), undefined, {group: 'c-player'});
+  }
+  side.onchange = playerOptions;
+  playerOptions();
+  el('p', 'Segundo amarelo vira vermelho. Vermelho expulsa o jogador da partida e deixa o time 2 minutos em punição.', body, 'field-hint');
+  const actions = el('div', '', box, 'modal-actions');
+  btn(actions, 'Cancelar', closeGoalDialog);
+  btn(actions, 'Confirmar cartão', () => {
+    if (!player.value) { toast('Selecione o jogador', 'error'); return; }
+    editing = false;
+    closeGoalDialog();
+    cmd('card', {team: Number(side.value), player: Number(player.value), color: color.value});
   }, {variant: 'btn-primary', iconName: 'check'});
   $('goalDialog').showModal();
 }
@@ -618,6 +676,8 @@ function renderScore(m) {
     card.style.setProperty('--team', teamColor(teamIndex(id)));
     el('span', team(id).name, card, 'team-name');
     el('strong', String(currentScores[index]), card, 'score-value');
+    const penalty = el('span', '', card, 'penalty num');
+    penalty.dataset.team = id;
     cards.push(card);
     if (csrf && m.status === 'running') {
       const goalButton = btn(goals, `Gol ${team(id).name}`, () => goal(id), {variant: 'goal-btn', iconName: 'ball'});
@@ -660,6 +720,7 @@ function renderControls(m) {
     btn(controls, 'Desfazer último gol', () => undoLast(m), {variant: 'btn-ghost btn-lg', iconName: 'undo'});
   }
   if (['running', 'paused'].includes(m.status)) {
+    btn(controls, 'Cartão', cardDialog, {variant: 'btn-ghost btn-lg'}).prepend(h('span', {class: 'card-chip card-yellow', 'aria-hidden': 'true'}));
     btn(controls, 'Encerrar partida', endMatch, {variant: 'btn-danger btn-lg', iconName: 'flag'});
   }
   if (m.status === 'finished') {
@@ -671,15 +732,20 @@ function renderControls(m) {
 function renderEvents(m) {
   const events = $('events');
   events.replaceChildren();
-  if (!m.events.length) {
-    el('li', 'Nenhum gol ainda. Os lances aparecem aqui.', events, 'timeline-empty');
+  const items = [
+    ...m.events.map((e, i) => ({kind: 'goal', e, i})),
+    ...(m.cards || []).map((e, i) => ({kind: 'card', e, i}))
+  ].sort((a, b) => b.e.second - a.e.second || b.i - a.i);
+  if (!items.length) {
+    el('li', 'Nenhum lance ainda. Gols e cartões aparecem aqui.', events, 'timeline-empty');
     return;
   }
-  m.events.map((e, i) => ({e, i})).reverse().forEach(({e, i}, position) => {
+  items.forEach(({kind, e, i}, position) => {
     const row = el('li', '', events, 'event-row');
     row.style.setProperty('--team', teamColor(teamIndex(e.team)));
     if (position === 0) row.classList.add('event-latest');
     el('span', `${Math.floor(e.second / 60)}:${String(e.second % 60).padStart(2, '0')}`, row, 'event-time num');
+    if (kind === 'card') { renderCardEvent(row, e, i); return; }
     const text = el('div', '', row, 'event-text');
     el('b', name(e.author) + (e.own ? ' (contra)' : ''), text);
     el('small', team(e.team).name + (!e.own && e.assist ? ' · assistência: ' + name(e.assist) : ''), text);
@@ -691,6 +757,19 @@ function renderEvents(m) {
       }, 'danger');
     }
   });
+}
+
+function renderCardEvent(row, c, index) {
+  el('span', '', row, `card-chip card-${c.color}`).setAttribute('aria-hidden', 'true');
+  const text = el('div', '', row, 'event-text');
+  const kind = c.color === 'yellow' ? 'Amarelo' : c.second_yellow ? 'Vermelho (2º amarelo)' : 'Vermelho';
+  el('b', name(c.player), text);
+  el('small', `${team(c.team).name} · ${kind}`, text);
+  if (!csrf) return;
+  iconBtn(row, 'undo', 'Desfazer cartão', async () => {
+    const ok = await confirmDialog({title: 'Remover cartão?', message: `Remove o cartão de ${name(c.player)}.`, confirmText: 'Remover', danger: true});
+    if (ok) cmd('uncard', {index});
+  }, 'danger');
 }
 
 function render() {

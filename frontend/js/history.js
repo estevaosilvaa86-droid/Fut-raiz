@@ -12,9 +12,11 @@ function scorers(match, night) {
     const key = e.own ? `${name(e.author)} (contra)` : name(e.author);
     goals.set(key, (goals.get(key) || 0) + 1);
   }
-  if (!goals.size) return null;
-  return h('div', {class: 'scorers', 'aria-label': 'Gols'},
-    [...goals].map(([who, n]) => h('span', {}, icon('ball'), n > 1 ? `${who} ×${n}` : who)));
+  const cards = (match.cards || []).map(c => h('span', {},
+    h('span', {class: `card-chip card-${c.color}`, 'aria-label': c.color === 'red' ? 'Vermelho' : 'Amarelo'}), name(c.player)));
+  if (!goals.size && !cards.length) return null;
+  return h('div', {class: 'scorers', 'aria-label': 'Gols e cartões'},
+    [...goals].map(([who, n]) => h('span', {}, icon('ball'), n > 1 ? `${who} ×${n}` : who)), cards);
 }
 
 function gameCard(match, index, night) {

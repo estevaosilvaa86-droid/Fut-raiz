@@ -38,3 +38,16 @@ export function elapsedSeconds(match, serverNow) {
 export function secondsLeft(match, serverNow, duration = MATCH_SECONDS) {
   return Math.max(0, Math.ceil(duration - elapsedSeconds(match, serverNow)));
 }
+
+export const RED_CARD_SECONDS = 120;
+
+/**
+ * Segundos de punição que faltam para o time (após cartão vermelho), pelo tempo de jogo.
+ * Com dois vermelhos sobrepostos, vale o que termina por último.
+ */
+export function penaltyLeft(match, teamId, elapsed) {
+  const ends = (match.cards || [])
+    .filter(c => c.team === teamId && c.color === 'red')
+    .map(c => c.second + RED_CARD_SECONDS - elapsed);
+  return Math.max(0, Math.ceil(Math.max(0, ...ends)));
+}

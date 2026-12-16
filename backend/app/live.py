@@ -17,7 +17,7 @@ def install(app, Base, Player, db, auth, audit, serialize):
         id: Mapped[int]=mapped_column(primary_key=True)
         data: Mapped[dict]=mapped_column(JSON)
     class Command(BaseModel):
-        action: Literal['create','teams','next','start','pause','resume','end','goal','edit','undo','close','expire']
+        action: Literal['create','teams','next','start','pause','resume','end','goal','edit','undo','card','uncard','close','expire']
         model_config=ConfigDict(extra="forbid")
         version:StrictInt=Field(default=0, ge=0, le=2147483647)
         night_id:StrictInt|None=Field(default=None, ge=1)
@@ -26,7 +26,7 @@ def install(app, Base, Player, db, auth, audit, serialize):
         payload:dict=Field(default_factory=dict)
         @model_validator(mode='after')
         def validate_command(self):
-            allowed={'create':{'players'},'teams':{'groups'},'next':{'teams'},'goal':{'team','author','assist','own','index'},'edit':{'team','author','assist','own','index'},'undo':{'index'}}
+            allowed={'create':{'players'},'teams':{'groups'},'next':{'teams'},'goal':{'team','author','assist','own','index'},'edit':{'team','author','assist','own','index'},'undo':{'index'},'card':{'team','player','color'},'uncard':{'index'}}
             if set(self.payload)-allowed.get(self.action,set()):
                 raise ValueError('Campos de comando desconhecidos')
             if self.action not in ('create','teams'):
@@ -48,6 +48,14 @@ def install(app, Base, Player, db, auth, audit, serialize):
         m=d['matches'][-1] if d['matches'] else None
         if m and m['status']=='running' and elapsed(m,at)>=420: finish(m,'time',at);return True
         return False
+    def expelled(m): return {c['player'] for c in m.get('cards',[]) if c['color']=='red'}
+    def make_card(d,m,p,at):
+        team=p.get('team');player=p.get('player');color=p.get('color')
+        members={t['id']:t['players'] for t in d['teams']}
+        if type(team)!=int or team not in m['teams'] or type(player)!=int or player not in members[team] or color not in ('yellow','red'):fail('Cartão inválido')
+        if player in expelled(m):fail('Jogador já expulso')
+        second_yellow=color=='yellow' and any(c['player']==player for c in m.get('cards',[]))
+        return {'team':team,'player':player,'color':'red' if second_yellow else color,'second_yellow':second_yellow,'second':int(elapsed(m,at))}
     def current(s,lock=False):
         q=select(Night).order_by(Night.id.desc()).limit(1)
         return s.scalar(q.with_for_update() if lock else q)
@@ -145,7 +153,7 @@ def install(app, Base, Player, db, auth, audit, serialize):
                     or any(type(i)!=int or i not in available for i in pair)):
                 fail('Escolha dois times diferentes')
             if len(d['matches'])>=200:fail('Limite de partidas por noite atingido')
-            d['matches'].append({'teams':pair,'events':[],'status':'ready','elapsed':0,'since':None,'reason':None});d['queue']=[i for i in available if i not in pair]
+            d['matches'].append({'teams':pair,'events':[],'cards':[],'status':'ready','elapsed':0,'since':None,'reason':None});d['queue']=[i for i in available if i not in pair]
         elif act=='close':
             if m and m['status']!='finished':fail('Encerre a partida primeiro')
             d['closed']=True
@@ -163,6 +171,14 @@ def install(app, Base, Player, db, auth, audit, serialize):
             elif act=='end':
                 if st not in ('running','paused'):fail('Estado inválido')
                 finish(m,'manual',at)
+            elif act=='card':
+                if st not in ('running','paused'):fail('Inicie a partida para dar cartão')
+                card=make_card(d,m,p,at)
+                m.setdefault('cards',[]).append(card);p={**p,'recorded':card['color']}
+            elif act=='uncard':
+                cards=m.get('cards',[]);idx=p.get('index')
+                if type(idx)!=int or not 0<=idx<len(cards):fail('Cartão inexistente')
+                p={**p,'removed':cards.pop(idx)}
             elif act in ('goal','edit','undo'):
                 if act=='goal' and st!='running':fail('Inicie ou retome a partida')
                 idx=p.get('index',len(m['events'])-1)
@@ -173,6 +189,7 @@ def install(app, Base, Player, db, auth, audit, serialize):
                     if type(team)!=int or team not in m['teams'] or type(author)!=int or type(own)!=bool or (assist is not None and type(assist)!=int):fail('Gol inválido')
                     members={t['id']:t['players'] for t in d['teams']};other=next(i for i in m['teams'] if i!=team)
                     if author not in members[other if own else team] or (assist is not None and (own or assist==author or assist not in members[team])):fail('Autor ou assistência inválidos')
+                    if act=='goal' and {author,assist}&expelled(m):fail('Jogador expulso não participa do lance')
                     e={'team':team,'author':author,'assist':assist,'own':own,'second':int(elapsed(m,at)) if act=='goal' else m['events'][idx]['second']}
                     if act=='goal':m['events'].append(e)
                     else:m['events'][idx]=e

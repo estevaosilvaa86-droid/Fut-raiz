@@ -180,6 +180,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .link-card:active { transform: scale(.99); }
 
 /* ---------- Badges e chips ---------- */
+/* Cartão de futsal: amarelo ou vermelho */
+.card-chip { flex: none; display: inline-block; width: 12px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px #00000040; vertical-align: -3px; }
+.card-yellow { background: #f5c518; }
+.card-red { background: #e5484d; }
+.btn .card-chip { margin-right: var(--sp-1); }
+
 .badge {
   display: inline-flex; align-items: center; gap: var(--sp-1);
   min-height: 24px; padding: 2px var(--sp-2); border-radius: var(--r-full);

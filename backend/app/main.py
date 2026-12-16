@@ -36,6 +36,7 @@ class Auth(Base):
     token: Mapped[str]=mapped_column(String(64),primary_key=True)
     csrf: Mapped[str]=mapped_column(String(64))
     expires: Mapped[datetime]=mapped_column(DateTime(timezone=True))
+    last_seen: Mapped[datetime|None]=mapped_column(DateTime(timezone=True))
 class LoginAttempt(Base):
     __tablename__="login_attempts"
     key: Mapped[str]=mapped_column(String(64),primary_key=True)
@@ -78,13 +79,19 @@ def audit(s,action,actor=None,**detail):
     actor=actor or os.environ['ADMIN_USER']
     s.add(AuditLog(at=datetime.now(timezone.utc),actor=actor,action=action,detail=detail))
     log.info(action,extra={'fields':{'actor':actor}})
+SESSION_IDLE=timedelta(hours=2)  # sem uso por 2 h, a sessão cai mesmo antes das 12 h
 def valid_session(request,s):
     a=s.get(Auth,digest(request.cookies.get('session','')))
-    return a if a and utc(a.expires)>datetime.now(timezone.utc) else None
+    now=datetime.now(timezone.utc)
+    if not a or utc(a.expires)<=now: return None
+    return a if a.last_seen is None or now-utc(a.last_seen)<SESSION_IDLE else None
 def auth(request:Request,s:Session=Depends(db)):
     a=valid_session(request,s)
     if not a: raise HTTPException(401,'Login necessário')
     if request.method not in ('GET','HEAD') and not secrets.compare_digest(a.csrf,request.headers.get('X-CSRF-Token','')): raise HTTPException(403,'CSRF inválido')
+    now=datetime.now(timezone.utc)
+    if a.last_seen is None or now-utc(a.last_seen)>timedelta(minutes=1):  # evita uma escrita por requisição
+        a.last_seen=now;s.commit()
     return a
 @asynccontextmanager
 async def lifespan(app):
@@ -182,7 +189,7 @@ def login(data:Login,response:Response,request:Request,s:Session=Depends(db)):
     if old: s.execute(delete(Auth).where(Auth.token==digest(old)))
     t=secrets.token_urlsafe(32); c=secrets.token_hex(32)
     s.execute(delete(Auth).where(Auth.expires<=now))
-    s.add(Auth(token=digest(t),csrf=c,expires=now+timedelta(hours=12)))
+    s.add(Auth(token=digest(t),csrf=c,expires=now+timedelta(hours=12),last_seen=now))
     audit(s,'login',actor=u.username,ip=ip)
     s.commit()
     response.set_cookie('session',t,httponly=True,secure=os.getenv('COOKIE_SECURE','true')=='true',samesite='strict',max_age=43200)

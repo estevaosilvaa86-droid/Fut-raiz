@@ -11,7 +11,7 @@ Sistema do futsal amador: jogadores, partida ao vivo, ranking de XP, perfis e hi
 2. Copie `.env.example` para `.env` e troque as senhas. A senha do admin precisa de pelo menos 12 caracteres.
 3. Rode `docker compose up -d --build` e abra http://localhost:8000.
 
-A senha do admin vem sempre do `.env`. Ao trocá-la e reiniciar, todas as sessões abertas caem.
+A sessão do admin dura até 12 h e cai após 2 h sem uso. A senha do admin vem sempre do `.env`. Ao trocá-la e reiniciar, todas as sessões abertas caem.
 
 ## Variáveis de ambiente
 | Variável | Para quê |
@@ -51,7 +51,7 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 | `POST /api/players`, `PUT /api/players/{id}` | admin | Cadastro e edição |
 | `GET /api/players/{id}/profile` | público | Perfil, XP e histórico do jogador |
 | `GET /api/live` | público | Noite atual com o horário do servidor |
-| `POST /api/live` | admin | Comandos da noite: `create`, `teams`, `next`, `start`, `pause`, `resume`, `end`, `goal`, `edit`, `undo`, `close`, `expire` |
+| `POST /api/live` | admin | Comandos da noite: `create`, `teams`, `next`, `start`, `pause`, `resume`, `end`, `goal`, `edit`, `undo`, `card`, `uncard`, `close`, `expire` |
 | `GET /api/nights` | público | Histórico de noites |
 | `GET /api/rankings?period=night\|month\|year\|all` | público | Ranking por XP |
 | `POST /api/admin/history/{night_id}` | admin | Corrige gol ou partida de noite encerrada |
@@ -63,4 +63,5 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 - Tempo único de 7 minutos; quem fizer 2 gols vence na hora.
 - Gol vale 30 XP, assistência 20 e vitória 10.
 - Níveis: Bronze (0), Prata (300), Ouro (800), Diamante (1500) e Lenda (3000).
+- Cartões: amarelo ou vermelho (`card` com `team`, `player`, `color`). O segundo amarelo do jogador na partida vira vermelho. O vermelho expulsa o jogador da partida e deixa o time 2 minutos de jogo em punição. Cartão não mexe no XP.
 - Todo comando ao vivo leva `version`, `command_id` (UUID) e `at`. Um comando repetido não é aplicado duas vezes.
