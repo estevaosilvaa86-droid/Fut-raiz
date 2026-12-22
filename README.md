@@ -31,7 +31,7 @@ Gestão do futsal amador da semana: partida ao vivo com cronômetro, ranking por
 - **Concorrência.** Escritas da quadra passam por `pg_advisory_xact_lock` e trava de linha, com controle otimista por versão. Os testes de concorrência rodam contra PostgreSQL no CI.
 - **Migrations verificadas.** Alembic aplica as migrations ao iniciar, e um teste compara o banco gerado por elas com os modelos do SQLAlchemy.
 - **Segurança.** Argon2 para senha, sessão em cookie httpOnly com expiração por inatividade, CSRF por token, bloqueio progressivo de login, cabeçalhos de segurança (CSP, HSTS) e auditoria de toda ação do admin.
-- **Front sem build.** HTML, CSS e JavaScript com módulos ES nativos. Os cálculos de exibição ficam em `metrics.js`, sem DOM, e são testados no Node.
+- **Front sem build.** HTML, CSS e JavaScript com módulos ES nativos. Os cálculos de exibição (`metrics.js`) e a simulação local das regras usada offline (`live/engine.js`) não dependem do DOM e são testados no Node.
 
 ## Stack
 
@@ -57,7 +57,10 @@ backend/
     schemas.py       validação das requisições
     routes/          auth, players, public, vote, live, admin
   migrations/        Alembic
-frontend/            páginas, css/, js/, sw.js
+frontend/
+  js/live/           quadra ao vivo: estado, regras locais, fila offline, placar
+  js/                demais telas e componentes compartilhados
+  sw.js              cache offline da quadra
 tests/
   backend/           pytest
   frontend/          node:test
