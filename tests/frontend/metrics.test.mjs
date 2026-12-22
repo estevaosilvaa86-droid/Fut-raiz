@@ -1,4 +1,4 @@
-// Testes das regras de exibição em frontend/js/metrics.js. Rodar: node --test tests/frontend/
+// Testes das regras de exibição em frontend/js/metrics.js. Rodar: node --test 'tests/frontend/*.test.mjs'
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {levelProgress, rankByXp, secondsLeft, elapsedSeconds, penaltyLeft, punished, nightSummary} from '../../frontend/js/metrics.js';

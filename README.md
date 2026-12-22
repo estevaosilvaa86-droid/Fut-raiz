@@ -93,7 +93,7 @@ pip install -r backend/requirements-dev.txt
 ruff check backend tests && ruff format --check backend tests
 pytest                       # back-end no SQLite
 TEST_DATABASE_URL=postgresql+psycopg://... pytest   # inclui os testes de concorrência
-node --test tests/frontend/
+node --test 'tests/frontend/*.test.mjs'
 ```
 
 O CI roda tudo isso a cada push e pull request, com um PostgreSQL de serviço.
