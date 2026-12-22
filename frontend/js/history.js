@@ -1,5 +1,5 @@
 // Histórico público: noites com o resultado de cada partida, data e artilheiros.
-import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate} from './ui.js';
+import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate, voteButtons} from './ui.js';
 import {shareNight} from './share-card.js';
 
 const STATUS_LABEL = {ready: 'Preparando', running: 'Em andamento', paused: 'Pausada'};
@@ -57,6 +57,16 @@ function shareButton(night) {
   return button('Compartilhar', () => shareNight(night).catch(() => toast('Não foi possível gerar a imagem', 'error')), {variant: 'btn-ghost btn-block', iconName: 'share'});
 }
 
+/** Melhor da noite: vencedor quando encerrada, botões de votar enquanto aberta. */
+function mvpBlock(night) {
+  const mvp = night.mvp;
+  if (!mvp) return null;
+  if (mvp.open) return voteButtons(night.id);
+  if (!mvp.winners.length) return null;
+  const names = mvp.winners.map(id => night.players.find(p => p.id === id)?.name || 'Jogador').join(', ');
+  return h('p', {class: 'scorers'}, h('span', {}, icon('crown'), `Melhor da noite: ${names}`));
+}
+
 /** Bloco expansível de uma noite, com as partidas e o botão Compartilhar. */
 function nightCard(night, open) {
   const games = night.matches;
@@ -73,6 +83,7 @@ function nightCard(night, open) {
       games.length
         ? h('ol', {class: 'list'}, games.map((m, i) => gameCard(m, i, night)))
         : h('p', {class: 'muted', text: 'Nenhuma partida disputada nesta noite.'}),
+      mvpBlock(night),
       shareButton(night)));
 }
 

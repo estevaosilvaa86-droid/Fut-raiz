@@ -12,7 +12,7 @@ Sistema para organizar o futsal amador da semana: lista de jogadores, partida ao
 
 ## O que o sistema faz
 - **Partida ao vivo:** tempo único de 7 minutos, gols com assistência, cartão amarelo e vermelho (o vermelho dá 2 minutos de punição) e fila de times na espera.
-- **Ranking por XP:** gol vale 30 XP, assistência 20 e vitória 10; níveis Bronze, Prata, Ouro, Diamante e Lenda. Também tem artilharia, assistências e goleiros.
+- **Ranking por XP:** gol vale 30 XP, assistência 20, vitória 10 e melhor da noite 50; níveis Bronze, Prata, Ouro, Diamante e Lenda. Também tem artilharia, assistências e goleiros.
 - **Perfil do jogador:** estatísticas, aproveitamento e progresso até o próximo nível.
 - **Histórico:** todas as noites com placar, lances e correção pelo administrador.
 - **Visitante x administrador:** qualquer pessoa vê o ranking e o jogo ao vivo; só o admin registra lances.
@@ -85,6 +85,8 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 | `POST /api/live` | admin | Comandos da noite: `create`, `teams`, `next`, `start`, `pause`, `resume`, `end`, `goal`, `edit`, `undo`, `card`, `uncard`, `close`, `expire` |
 | `GET /api/nights` | público | Histórico de noites |
 | `GET /api/rankings?period=night\|month\|year\|all` | público | Ranking por XP |
+| `GET /api/nights/{id}/vote`, `POST /api/nights/{id}/vote` | público | Votação do melhor da noite (um voto por celular) |
+| `POST /api/admin/vote/{night_id}/close` | admin | Encerra a votação antes das 2 h |
 | `POST /api/admin/history/{night_id}` | admin | Corrige gol ou partida de noite encerrada |
 | `POST /api/admin/reset` | admin | Zera a temporada (exige `ZERAR`) |
 | `GET /api/admin/export` | admin | Backup em JSON |
@@ -92,7 +94,7 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 
 **Regras da partida:**
 - Tempo único de 7 minutos; quem fizer 2 gols vence na hora.
-- Gol vale 30 XP, assistência 20 e vitória 10.
+- Gol vale 30 XP, assistência 20, vitória 10 e melhor da noite 50 (votação por link, 2 h depois de encerrar a noite, um voto por celular).
 - Níveis: Bronze (0), Prata (300), Ouro (800), Diamante (1500) e Lenda (3000).
 - Cartões: amarelo ou vermelho (`card` com `team`, `player`, `color`). O segundo amarelo do jogador na partida vira vermelho. O vermelho tira o jogador por 2 minutos de jogo; se o time dele sofrer gol antes, a punição acaba na hora e ele volta (com mais de um punido no time, cada gol libera quem tem menos tempo restante). O cartão continua no histórico. Cartão não mexe no XP.
 - Desfazer ou corrigir um gol da partida atual que tinha terminado por 2 gols reabre a partida como pausada, se o placar cair abaixo de 2. Partida encerrada por tempo ou manualmente continua encerrada. Depois de criar a próxima partida, a anterior só muda pela correção do histórico, com a noite fechada.

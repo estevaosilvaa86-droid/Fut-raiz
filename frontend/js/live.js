@@ -1,5 +1,5 @@
 // Quadra ao vivo: placar, cronômetro, gols e fila de times, com fila offline de comandos.
-import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, teamInk, fmtClock} from './ui.js';
+import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, teamInk, fmtClock, voteButtons} from './ui.js';
 import {shareNight} from './share-card.js';
 import {MATCH_SECONDS, elapsedSeconds, secondsLeft, penaltyLeft, punished, nightSummary} from './metrics.js';
 
@@ -833,6 +833,7 @@ function renderSummary() {
   }
   const ul = el('ul', '', box, 'highlights');
   for (const line of highlights) el('li', line, ul);
+  if (d.closed && d.vote_until > Date.now() / 1000) box.append(voteButtons(d.id));
   btn(box, 'Compartilhar no WhatsApp', () => {
     if (pending.length || blocked) { msg('Sincronize antes de compartilhar'); toast('Sincronize antes de compartilhar', 'error'); return; }
     shareNight(d).catch(() => toast('Não foi possível gerar a imagem', 'error'));

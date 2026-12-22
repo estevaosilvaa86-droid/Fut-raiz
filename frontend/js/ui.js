@@ -341,6 +341,14 @@ function initPWA() {
   });
 }
 
+/** Botões "Votar" e "Enviar link da votação" de uma noite com votação aberta. */
+export function voteButtons(nightId) {
+  const url = `${location.origin}/vote.html?night=${nightId}`;
+  return h('div', {class: 'stack'},
+    h('a', {class: 'btn btn-primary btn-block', href: url}, icon('crown'), 'Votar no melhor da noite'),
+    button('Enviar link da votação', () => shareOnWhatsApp(`*FUT-RAIZ* | Vote no melhor da noite: ${url}`), {variant: 'btn-ghost btn-block', iconName: 'share'}));
+}
+
 /** Abre o WhatsApp com o texto pronto para enviar. */
 export function shareOnWhatsApp(text) {
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');

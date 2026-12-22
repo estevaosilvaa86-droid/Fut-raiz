@@ -13,7 +13,7 @@ from .database import engine, get_session
 from .logs import get_logger
 from .match import RuleError
 from .migrate import migrate
-from .routes import admin, auth, live, players, public
+from .routes import admin, auth, live, players, public, vote
 from .security import sync_admin
 
 log = get_logger()
@@ -101,6 +101,6 @@ def health(session: Session = Depends(get_session)):
     return {'status': 'ok'}
 
 
-for module in (auth, players, public, live, admin):
+for module in (auth, players, public, vote, live, admin):
     app.include_router(module.router)
 app.mount('/', StaticFiles(directory='frontend', html=True), name='frontend')

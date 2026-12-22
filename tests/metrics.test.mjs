@@ -85,6 +85,10 @@ test('resumo da noite gera o mesmo texto para quadra e histórico', () => {
   const {results, text} = nightSummary(night);
   assert.deepEqual(results, [{a: 1, b: 2, sa: 1, sb: 0}]);
   assert.match(text, /^\*FUT-RAIZ \| RESUMO DA NOITE\*\n21\/12\/2026\n\n\*Resultados\*\nTime 1 1 × 0 Time 2\n\n\*Destaques\*\nArtilharia: Ana — 1/);
+  night.mvp = {open: false, winners: [2], total: 3};
+  assert.equal(nightSummary(night).highlights[0], 'Melhor da noite: Bia');
+  night.mvp = {open: true, winners: [], total: 1};
+  assert.ok(!nightSummary(night).text.includes('Melhor da noite'));
 });
 
 test('card de imagem: uma coluna até 8 partidas, duas acima, e limite de linhas', async () => {

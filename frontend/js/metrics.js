@@ -109,6 +109,7 @@ export function nightSummary(night) {
   }
   lines.push('', '*Destaques*');
   const highlights = [];
+  if (night.mvp?.winners.length) highlights.push('Melhor da noite: ' + night.mvp.winners.map(id => rows.get(id)?.name || 'Jogador').join(', '));
   for (const [label, k] of [['Artilharia', 'g'], ['Assistências', 'a'], ['Maior XP', 'xp']]) {
     const max = Math.max(0, ...[...rows.values()].map(r => r[k]));
     if (max) highlights.push(label + ': ' + [...rows.values()].filter(r => r[k] === max).map(r => r.name).join(', ') + ' — ' + max);

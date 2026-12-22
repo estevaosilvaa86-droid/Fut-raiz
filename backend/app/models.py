@@ -6,7 +6,7 @@ num documento JSON (tabela futsal_nights): elenco, times, fila, partidas, gols e
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Integer, String
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -73,3 +73,14 @@ class Night(Base):
     __tablename__ = 'futsal_nights'
     id: Mapped[int] = mapped_column(primary_key=True)
     data: Mapped[dict] = mapped_column(JSON)
+
+
+class MvpVote(Base):
+    """Voto no melhor da noite. voter é o hash do cookie do celular: um voto por celular e noite."""
+    __tablename__ = 'mvp_votes'
+    __table_args__ = (UniqueConstraint('night_id', 'voter', name='uq_mvp_votes_night_voter'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    night_id: Mapped[int] = mapped_column(ForeignKey('futsal_nights.id'), index=True)
+    voter: Mapped[str] = mapped_column(String(64))
+    player_id: Mapped[int] = mapped_column(Integer)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
