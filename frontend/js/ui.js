@@ -223,6 +223,8 @@ export function setMe(id) {
 }
 
 export const teamColor = index => `var(--team-${(index % 6) + 1})`;
+/** Cor do time quando usada como texto ou ícone: o preto (Time 4) troca pela cor do texto. */
+export const teamInk = index => `var(--team-${(index % 6) + 1}-ink, ${teamColor(index)})`;
 
 /* ---------- Datas ---------- */
 export function fmtDate(iso, options = {day: '2-digit', month: 'short', year: 'numeric'}) {

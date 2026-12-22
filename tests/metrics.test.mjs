@@ -86,3 +86,12 @@ test('resumo da noite gera o mesmo texto para quadra e histórico', () => {
   assert.deepEqual(results, [{a: 1, b: 2, sa: 1, sb: 0}]);
   assert.match(text, /^\*FUT-RAIZ \| RESUMO DA NOITE\*\n21\/12\/2026\n\n\*Resultados\*\nTime 1 1 × 0 Time 2\n\n\*Destaques\*\nArtilharia: Ana — 1/);
 });
+
+test('card de imagem: uma coluna até 8 partidas, duas acima, e limite de linhas', async () => {
+  const {cardLayout} = await import('../frontend/js/share-card.js');
+  assert.deepEqual([cardLayout(6, 4).columns, cardLayout(6, 4).rowH], [1, 86]);
+  assert.equal(cardLayout(9, 4).columns, 2);
+  const longa = cardLayout(30, 4);
+  assert.deepEqual([longa.shown, longa.hidden], [24, 6]);
+  assert.ok(longa.rowH * Math.ceil(longa.shown / 2) <= longa.bottom - 400, 'as linhas cabem na área');
+});

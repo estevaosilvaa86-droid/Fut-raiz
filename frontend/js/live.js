@@ -1,5 +1,6 @@
 // Quadra ao vivo: placar, cronômetro, gols e fila de times, com fila offline de comandos.
-import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, fmtClock, shareOnWhatsApp} from './ui.js';
+import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, teamInk, fmtClock} from './ui.js';
+import {shareNight} from './share-card.js';
 import {MATCH_SECONDS, elapsedSeconds, secondsLeft, penaltyLeft, punished, nightSummary} from './metrics.js';
 
 const $ = id => document.getElementById(id);
@@ -686,6 +687,7 @@ function renderScore(m) {
     const card = el('div', '', score, 'score-team');
     card.dataset.team = id;
     card.style.setProperty('--team', teamColor(teamIndex(id)));
+    card.style.setProperty('--team-ink', teamInk(teamIndex(id)));
     el('span', team(id).name, card, 'team-name');
     el('strong', String(currentScores[index]), card, 'score-value');
     const penalty = el('span', '', card, 'penalty num');
@@ -694,12 +696,13 @@ function renderScore(m) {
     if (csrf && m.status === 'running') {
       const goalButton = btn(goals, `Gol ${team(id).name}`, () => goal(id), {variant: 'goal-btn', iconName: 'ball'});
       goalButton.style.setProperty('--team', teamColor(teamIndex(id)));
+      goalButton.style.setProperty('--team-ink', teamInk(teamIndex(id)));
       goalButton.setAttribute('aria-label', 'Registrar gol para ' + team(id).name);
     }
   }
   if (changedTeam >= 0) {
     cards[changedTeam].classList.add('score-pop');
-    celebrateGoal(team(m.teams[changedTeam]).name, currentScores[changedTeam], teamColor(teamIndex(m.teams[changedTeam])));
+    celebrateGoal(team(m.teams[changedTeam]).name, currentScores[changedTeam], teamInk(teamIndex(m.teams[changedTeam])));
   }
   lastScores = currentScores;
 }
@@ -812,7 +815,7 @@ function render() {
   tick();
 }
 
-/** Resumo da noite com botão de compartilhar no WhatsApp (texto montado em metrics.nightSummary). */
+/** Resumo da noite com botão de compartilhar o card de imagem e o texto (share-card.js). */
 function renderSummary() {
   const box = $('history');
   box.replaceChildren();
@@ -820,7 +823,7 @@ function renderSummary() {
   const games = d.matches.filter(m => m.status === 'finished');
   if (!games.length) return;
   cardHead(box, 'Resumo da noite');
-  const {results, highlights, text} = nightSummary(d);
+  const {results, highlights} = nightSummary(d);
   const list = el('ol', '', box, 'list summary-list');
   for (const {a, b, sa, sb} of results) {
     const item = el('li', '', list, 'summary-game');
@@ -832,7 +835,7 @@ function renderSummary() {
   for (const line of highlights) el('li', line, ul);
   btn(box, 'Compartilhar no WhatsApp', () => {
     if (pending.length || blocked) { msg('Sincronize antes de compartilhar'); toast('Sincronize antes de compartilhar', 'error'); return; }
-    shareOnWhatsApp(text);
+    shareNight(d).catch(() => toast('Não foi possível gerar a imagem', 'error'));
   }, {variant: 'btn-ghost btn-block', iconName: 'share'});
 }
 
