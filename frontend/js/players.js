@@ -13,6 +13,7 @@ const isInsecurePhoto = url => /^http:\/\//i.test(url || '');
 
 function statsOf(p) { return stats.get(p.id) || {xp: 0, goals: 0, games: 0, level: 'Bronze'}; }
 
+/** Jogadores que passam pela busca e pelos filtros. */
 function visiblePlayers() {
   const q = filters.q.toLowerCase();
   const sorters = {
@@ -76,6 +77,7 @@ function syncStatusChips() {
   for (const chip of document.querySelectorAll('[data-status]')) chip.setAttribute('aria-pressed', String(chip.dataset.status === filters.status));
 }
 
+/** Carrega jogadores e números do ranking. */
 async function load() {
   const list = $('list');
   list.setAttribute('aria-busy', 'true');
@@ -130,6 +132,7 @@ function positionPicker(value) {
     h('div', {class: 'segmented'}, option('linha', 'Linha', 'ball'), option('goleiro', 'Goleiro', 'shield')));
 }
 
+/** Abre o formulário de cadastro (ou de edição, se receber um jogador). */
 function openForm(player = null) {
   const form = h('form', {id: 'playerForm', class: 'form-grid', novalidate: true},
     h('div', {class: 'form-grid cols-2'},
@@ -161,6 +164,7 @@ function openForm(player = null) {
   inputs[0].focus();
 }
 
+/** Valida e envia o cadastro ou a edição do jogador. */
 async function save(form, inputs, submit, player, dialog) {
   const valid = inputs.map(input => { input.dataset.touched = '1'; return validate(input); });
   if (valid.includes(false)) { inputs[valid.indexOf(false)].focus(); return; }

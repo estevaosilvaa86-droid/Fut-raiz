@@ -1,3 +1,5 @@
+"""Rotas de login, logout e verificação de sessão do administrador."""
+
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -20,6 +22,10 @@ def too_many_attempts(wait):
 
 @router.post('/login')
 def login(data: Login, response: Response, request: Request, session: Session = Depends(get_session)):
+    """Confere usuário e senha, abre a sessão (cookie httpOnly) e devolve o token CSRF.
+
+    Erros repetidos bloqueiam por um tempo crescente; toda tentativa vai para a auditoria.
+    """
     advisory_lock(session, LOGIN_LOCK)
     now = datetime.now(timezone.utc)
     ip = client_ip(request)
@@ -45,11 +51,13 @@ def login(data: Login, response: Response, request: Request, session: Session = 
 
 @router.get('/me')
 def me(auth: Auth = Depends(require_admin)):
+    """Diz se há admin logado e devolve o CSRF; as telas usam para mostrar os botões de admin."""
     return {'csrf': auth.csrf}
 
 
 @router.post('/logout')
 def logout(response: Response, auth: Auth = Depends(require_admin), session: Session = Depends(get_session)):
+    """Encerra a sessão no banco e apaga o cookie."""
     session.delete(auth)
     audit(session, 'logout')
     session.commit()

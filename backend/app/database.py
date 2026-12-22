@@ -1,3 +1,5 @@
+"""Conexão com o banco (PostgreSQL em produção, SQLite nos testes) e travas contra comandos simultâneos."""
+
 import os
 
 from sqlalchemy import create_engine, text
@@ -15,6 +17,7 @@ class Base(DeclarativeBase):
 
 
 def get_session():
+    """Abre uma sessão do banco por requisição e fecha no fim (usada com Depends nas rotas)."""
     with Session(engine) as session:
         yield session
 

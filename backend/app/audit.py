@@ -1,3 +1,8 @@
+"""Auditoria: registra quem fez cada ação do admin (tabela audit_log) e escreve no log.
+
+Serve para saber depois quem mudou o quê, e guarda cópia do que foi apagado.
+"""
+
 import os
 from datetime import datetime, timezone
 

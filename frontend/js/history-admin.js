@@ -13,12 +13,14 @@ function select(parent, label, options, value) {
   return s;
 }
 
+/** Carrega todas as noites para edição. */
 async function load() {
   nights = await api('nights');
   render();
   $('panel').hidden = false;
 }
 
+/** Executa uma correção, avisa o resultado e recarrega a lista. */
 async function run(fn, success = 'Histórico atualizado') {
   if (busy) return;
   busy = true;
@@ -34,6 +36,7 @@ async function run(fn, success = 'Histórico atualizado') {
   }
 }
 
+/** Formulário para corrigir um gol de uma noite encerrada. */
 function editor(box, night, match, index, change) {
   const team = id => night.teams.find(t => t.id === id);
   const name = id => night.players.find(p => p.id === id)?.name || 'Jogador';
@@ -102,6 +105,7 @@ function render() {
     n.matches.length ? n.matches.map((m, i) => matchBlock(n, m, i)) : h('p', {class: 'muted', text: 'Nenhuma partida.'}))));
 }
 
+/** Tela para quem não está logado como admin. */
 function showGate() {
   $('panel').hidden = true;
   $('gate').replaceChildren(stateView({iconName: 'lock', title: 'Acesso restrito', text: 'Entre como administrador para corrigir o histórico.',

@@ -1,3 +1,5 @@
+"""Preparação dos testes: banco SQLite descartável, login do admin e uma noite pronta para jogar."""
+
 import os
 import sys
 import tempfile

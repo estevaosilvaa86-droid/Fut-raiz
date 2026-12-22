@@ -1,3 +1,5 @@
+"""Testes de segurança: CSRF, cabeçalhos, limites de tamanho e auditoria."""
+
 from datetime import datetime, timezone
 
 from sqlalchemy import select, update

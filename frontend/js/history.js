@@ -1,5 +1,6 @@
 // Histórico público: noites com o resultado de cada partida, data e artilheiros.
-import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate} from './ui.js';
+import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate, shareOnWhatsApp} from './ui.js';
+import {nightSummary} from './metrics.js';
 
 const STATUS_LABEL = {ready: 'Preparando', running: 'Em andamento', paused: 'Pausada'};
 const PAGE = 10;
@@ -7,6 +8,7 @@ let loaded = [];
 
 mountShell();
 
+/** Lista de autores dos gols e cartões de uma partida. */
 function scorers(match, night) {
   const name = id => night.players.find(p => p.id === id)?.name || 'Jogador';
   const goals = new Map();
@@ -21,6 +23,7 @@ function scorers(match, night) {
     [...goals].map(([who, n]) => h('span', {}, icon('ball'), n > 1 ? `${who} ×${n}` : who)), cards);
 }
 
+/** Cartão de uma partida: times, placar, vencedor e lances. */
 function gameCard(match, index, night) {
   const team = id => night.teams.find(t => t.id === id);
   const [a, b] = match.teams;
@@ -48,6 +51,13 @@ function topScorer(night) {
   return `Artilharia: ${names.join(', ')} (${max})`;
 }
 
+/** Compartilha o resumo da noite com o mesmo texto da quadra; disponível para qualquer noite já salva. */
+function shareButton(night) {
+  if (!night.matches.some(m => m.status === 'finished')) return null;
+  return button('Compartilhar', () => shareOnWhatsApp(nightSummary(night).text), {variant: 'btn-ghost btn-block', iconName: 'share'});
+}
+
+/** Bloco expansível de uma noite, com as partidas e o botão Compartilhar. */
 function nightCard(night, open) {
   const games = night.matches;
   const top = topScorer(night);
@@ -62,7 +72,8 @@ function nightCard(night, open) {
     h('div', {class: 'night-body'},
       games.length
         ? h('ol', {class: 'list'}, games.map((m, i) => gameCard(m, i, night)))
-        : h('p', {class: 'muted', text: 'Nenhuma partida disputada nesta noite.'})));
+        : h('p', {class: 'muted', text: 'Nenhuma partida disputada nesta noite.'}),
+      shareButton(night)));
 }
 
 /** Busca a próxima página de noites; devolve true se pode haver mais. */
@@ -96,6 +107,7 @@ function moreButton() {
   return more;
 }
 
+/** Carrega a primeira página de noites e desenha o histórico. */
 async function load() {
   const root = $('nights');
   root.setAttribute('aria-busy', 'true');

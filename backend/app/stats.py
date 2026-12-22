@@ -1,3 +1,8 @@
+"""Estatísticas e XP. Nada disso é salvo: tudo é recalculado a partir dos lances das noites.
+
+Assim, corrigir um gol no histórico já corrige ranking, nível e perfil.
+"""
+
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -14,10 +19,12 @@ def today():
 
 
 def xp_for(goals, assists, wins):
+    """XP: 30 por gol, 20 por assistência, 10 por vitória."""
     return XP_GOAL * goals + XP_ASSIST * assists + XP_WIN * wins
 
 
 def level_for(xp):
+    """Nível pelo XP total: Bronze, Prata, Ouro, Diamante ou Lenda."""
     return next(name for threshold, name in LEVELS if xp >= threshold)
 
 
@@ -26,6 +33,7 @@ def empty_row(player):
 
 
 def in_period(night, period, day):
+    """True se a noite cai no período do filtro (mês, ano ou todos), no fuso de Manaus."""
     date = datetime.fromisoformat(night['date']).astimezone(LOCAL_TZ).date()
     if period == 'month':
         return (date.year, date.month) == (day.year, day.month)

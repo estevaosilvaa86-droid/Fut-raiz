@@ -1,3 +1,5 @@
+"""Segurança do admin: senha, sessão por cookie, proteção CSRF e bloqueio de tentativas de login."""
+
 import hashlib
 import os
 import secrets
@@ -26,6 +28,7 @@ READ_METHODS = ('GET', 'HEAD')
 
 
 def digest(text):
+    """Hash SHA-256: o banco guarda só o hash de tokens, então quem lê o banco não consegue usá-los."""
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -63,6 +66,7 @@ def require_admin(request: Request, session: Session = Depends(get_session)):
 
 
 def touch(session, auth):
+    """Atualiza o "visto por último" da sessão (no máximo uma vez por minuto) para medir a inatividade."""
     now = datetime.now(timezone.utc)
     if auth.last_seen is None or now - utc(auth.last_seen) > LAST_SEEN_STEP:
         auth.last_seen = now
@@ -108,6 +112,7 @@ def sync_admin(session):
 # ---------- Bloqueio de login ----------
 
 def client_ip(request):
+    """IP de quem fez a requisição, usado no bloqueio de login."""
     # No Render o proxy acrescenta o IP real no fim do X-Forwarded-For; o começo pode ser forjado.
     if os.getenv('TRUST_PROXY') == 'true':
         forwarded = request.headers.get('x-forwarded-for', '').split(',')[-1].strip()

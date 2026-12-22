@@ -9,6 +9,7 @@ const THEME_KEY = 'futraiz-theme';
 
 /* ---------- DOM ---------- */
 const ATTR_ONLY = new Set(['form', 'list', 'role']); // propriedades somente leitura ou sem reflexo confiável
+/** Cria um elemento HTML com atributos e filhos (base de todas as telas, sem framework). */
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) setAttr(node, key, value);
@@ -57,6 +58,7 @@ export function iconButton(name, label, onclick, cls = '') {
 let csrf = '';
 let sessionPromise = null;
 
+/** Chamada à API usada pelas telas; erro vira exceção com mensagem pronta para mostrar. */
 export async function api(path, {method = 'GET', data} = {}) {
   let response;
   try {
@@ -106,6 +108,7 @@ function toastRegion() {
   return region;
 }
 
+/** Aviso rápido no canto da tela. */
 export function toast(message, type = 'success') {
   const item = h('div', {class: 'toast', dataset: {type}}, icon(type === 'error' ? 'alert' : 'check'), h('span', {text: message}));
   toastRegion().append(item);
@@ -299,6 +302,7 @@ function actions(admin) {
   return h('div', {class: 'shell-actions'}, themeButton(), authAction(admin));
 }
 
+/** Monta o cabeçalho e o menu comuns a todas as telas e ativa o app instalável (PWA). */
 export function mountShell() {
   const current = document.body.dataset.page;
   const items = NAV.map(item => h('li', {},
@@ -333,4 +337,9 @@ function initPWA() {
       b.onclick = () => { for (const x of document.querySelectorAll('[data-install]')) x.hidden = true; event.prompt(); };
     }
   });
+}
+
+/** Abre o WhatsApp com o texto pronto para enviar. */
+export function shareOnWhatsApp(text) {
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
 }

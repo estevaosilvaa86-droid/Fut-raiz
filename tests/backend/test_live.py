@@ -1,3 +1,5 @@
+"""Testes da partida ao vivo: relógio, gols, fim por tempo ou por 2 gols e fila offline."""
+
 import time
 import uuid
 

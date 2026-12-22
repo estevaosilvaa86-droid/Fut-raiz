@@ -1,3 +1,5 @@
+"""Configuração do Alembic: diz em qual banco e com quais tabelas as migrations rodam."""
+
 import os
 from alembic import context
 from sqlalchemy import create_engine

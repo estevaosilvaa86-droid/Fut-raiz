@@ -30,16 +30,19 @@ def server_now():
 
 
 def latest_night(session, lock=False):
+    """A noite mais recente; com lock=True trava a linha até o commit."""
     query = select(Night).order_by(Night.id.desc()).limit(1)
     return session.scalar(query.with_for_update() if lock else query)
 
 
 def snapshot(d, night_id):
+    """Noite sem os campos internos, mais a hora do servidor (o celular acerta o cronômetro por ela)."""
     return {**match.public_view(d), 'id': night_id, 'server_time': server_now()}
 
 
 @router.get('/live')
 def read_live(session: Session = Depends(get_session)):
+    """Estado atual da noite para qualquer pessoa (placar, cronômetro, fila)."""
     night = latest_night(session)
     if not night:
         return None
@@ -50,6 +53,7 @@ def read_live(session: Session = Depends(get_session)):
 
 @router.post('/live')
 def command(c: Command, session: Session = Depends(get_session), auth=Depends(require_admin)):
+    """Recebe um comando do admin (criar noite, gol, cartão, pausar...) e aplica um de cada vez."""
     advisory_lock(session, LIVE_LOCK)  # um comando por vez, mesmo com vários admins
     night = latest_night(session, lock=True)
     if c.action == 'create':
@@ -60,6 +64,7 @@ def command(c: Command, session: Session = Depends(get_session), auth=Depends(re
 
 
 def create_night(session, night, c):
+    """Abre uma noite nova com os jogadores presentes; só se a anterior já estiver encerrada."""
     if night and not night.data['closed']:
         fail('Encerre a noite anterior')
     if c.version != (night.data['version'] if night else 0):
@@ -79,6 +84,7 @@ def create_night(session, night, c):
 
 
 def fingerprint(c):
+    """Assinatura do comando, para reconhecer um reenvio idêntico."""
     return hashlib.sha256(json.dumps(c.model_dump(), sort_keys=True).encode()).hexdigest()
 
 
@@ -105,6 +111,11 @@ def remember(receipts, command_id, signature, keep):
 
 
 def apply_command(session, night, c):
+    """Valida e aplica um comando na noite e grava.
+
+    Confere a noite, ignora reenvio já aplicado, valida horário e versão, aplica a regra
+    (match.apply), registra na auditoria e salva o documento da noite.
+    """
     d = copy.deepcopy(night.data)
     if c.night_id is not None and c.night_id != night.id:
         fail('A noite mudou; preserve os registros locais')

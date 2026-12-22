@@ -24,6 +24,7 @@ export function rankByXp(players) {
   return players.filter(p => p.games > 0).sort(compareXp);
 }
 
+/** Ordem do ranking: mais XP primeiro; empate decidido pelo apelido. */
 export function compareXp(a, b) {
   return b.xp - a.xp || a.nickname.localeCompare(b.nickname, 'pt-BR');
 }
@@ -42,12 +43,81 @@ export function secondsLeft(match, serverNow, duration = MATCH_SECONDS) {
 export const RED_CARD_SECONDS = 120;
 
 /**
- * Segundos de punição que faltam para o time (após cartão vermelho), pelo tempo de jogo.
- * Com dois vermelhos sobrepostos, vale o que termina por último.
+ * Segundo de jogo em que acaba a punição de cada vermelho (Map índice do cartão → fim).
+ * Mesma regra do servidor (match.py, red_card_ends): cada gol sofrido encerra na hora
+ * a punição de quem, no time, tem menos tempo restante. O cartão continua registrado.
  */
+export function redCardEnds(match) {
+  const cards = match.cards || [];
+  const ends = new Map();
+  cards.forEach((c, i) => { if (c.color === 'red') ends.set(i, c.second + RED_CARD_SECONDS); });
+  for (const e of [...(match.events || [])].sort((a, b) => a.second - b.second)) {
+    const active = [...ends].filter(([i, end]) => cards[i].team !== e.team && cards[i].second <= e.second && e.second < end);
+    if (active.length) ends.set(active.reduce((a, b) => (b[1] < a[1] ? b : a))[0], e.second);
+  }
+  return ends;
+}
+
+/** Jogadores cumprindo punição de vermelho neste segundo de jogo. */
+export function punished(match, second) {
+  return new Set([...redCardEnds(match)].filter(([, end]) => second < end).map(([i]) => match.cards[i].player));
+}
+
+/** Segundos de punição que faltam para o time; com dois vermelhos ativos, vale o que termina por último. */
 export function penaltyLeft(match, teamId, elapsed) {
-  const ends = (match.cards || [])
-    .filter(c => c.team === teamId && c.color === 'red')
-    .map(c => c.second + RED_CARD_SECONDS - elapsed);
-  return Math.max(0, Math.ceil(Math.max(0, ...ends)));
+  const left = [...redCardEnds(match)]
+    .filter(([i]) => match.cards[i].team === teamId)
+    .map(([, end]) => end - elapsed);
+  return Math.max(0, Math.ceil(Math.max(0, ...left)));
+}
+
+/**
+ * Resumo de uma noite (partidas encerradas): placares, destaques e o texto do WhatsApp.
+ * Usado pela quadra ao vivo e pelo histórico, para que o texto compartilhado seja sempre o mesmo.
+ */
+export function nightSummary(night) {
+  const team = id => night.teams.find(t => t.id === id);
+  const games = night.matches.filter(m => m.status === 'finished');
+  const rows = new Map(night.players.map(p => [p.id, {...p, g: 0, a: 0, xp: 0, games: 0, ga: 0, clean: 0}]));
+  const lines = ['*FUT-RAIZ | RESUMO DA NOITE*', new Date(night.date).toLocaleDateString('pt-BR', {timeZone: 'America/Manaus'}), '', '*Resultados*'];
+  const results = [];
+  for (const m of games) {
+    const [a, b] = m.teams, sa = m.events.filter(e => e.team === a).length, sb = m.events.filter(e => e.team === b).length;
+    lines.push(`${team(a).name} ${sa} × ${sb} ${team(b).name}`);
+    results.push({a, b, sa, sb});
+    for (const [id, gf, ga] of [[a, sa, sb], [b, sb, sa]]) {
+      for (const pid of team(id).players) {
+        const r = rows.get(pid);
+        r.games++;
+        r.ga += ga;
+        r.clean += Number(ga === 0);
+        r.xp += gf > ga ? 10 : 0;
+      }
+    }
+    for (const e of m.events) {
+      if (!e.own) {
+        const r = rows.get(e.author);
+        r.g++;
+        r.xp += 30;
+        if (e.assist !== null) {
+          const s = rows.get(e.assist);
+          s.a++;
+          s.xp += 20;
+        }
+      }
+    }
+  }
+  lines.push('', '*Destaques*');
+  const highlights = [];
+  for (const [label, k] of [['Artilharia', 'g'], ['Assistências', 'a'], ['Maior XP', 'xp']]) {
+    const max = Math.max(0, ...[...rows.values()].map(r => r[k]));
+    if (max) highlights.push(label + ': ' + [...rows.values()].filter(r => r[k] === max).map(r => r.name).join(', ') + ' — ' + max);
+  }
+  const keep = [...rows.values()].filter(r => r.position === 'goleiro' && r.games >= 2).sort((a, b) => a.ga / a.games - b.ga / b.games || b.clean - a.clean);
+  if (keep.length) {
+    const k = keep[0];
+    highlights.push('Melhor goleiro: ' + keep.filter(r => r.ga / r.games === k.ga / k.games && r.clean === k.clean).map(r => r.name).join(', ') + ' — ' + (k.ga / k.games).toFixed(2) + ' gols/jogo');
+  } else highlights.push('Melhor goleiro: mínimo de 2 jogos');
+  lines.push(...highlights);
+  return {results, highlights, text: lines.join('\n')};
 }

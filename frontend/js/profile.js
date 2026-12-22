@@ -79,6 +79,7 @@ function historySection(p) {
         action: h('a', {class: 'btn btn-ghost', href: '/live.html'}, 'Ir para a quadra')}));
 }
 
+/** Desenha o perfil: destaque, estatísticas, forma recente e histórico. */
 function render(p) {
   document.title = `Fut Raiz | ${p.nickname}`;
   const root = $('profile');
@@ -89,6 +90,7 @@ function render(p) {
   for (const node of root.querySelectorAll('.count')) animateNumber(node, Number(node.dataset.value));
 }
 
+/** Carrega o perfil do jogador indicado na URL (?id=). */
 async function load() {
   const root = $('profile');
   root.setAttribute('aria-busy', 'true');
