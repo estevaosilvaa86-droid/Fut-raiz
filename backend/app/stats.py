@@ -10,17 +10,18 @@ LOCAL_TZ = ZoneInfo('America/Manaus')
 XP_GOAL = 30
 XP_ASSIST = 20
 XP_WIN = 10
+XP_MVP = 50
 LEVELS = [(3000, 'Lenda'), (1500, 'Diamante'), (800, 'Ouro'), (300, 'Prata'), (0, 'Bronze')]
-COUNTERS = ('games', 'wins', 'goals', 'assists', 'keeper_games', 'conceded', 'clean', 'xp', 'yellow', 'red')
+COUNTERS = ('games', 'wins', 'goals', 'assists', 'keeper_games', 'conceded', 'clean', 'xp', 'yellow', 'red', 'mvp')
 
 
 def today():
     return datetime.now(LOCAL_TZ).date()
 
 
-def xp_for(goals, assists, wins):
-    """XP: 30 por gol, 20 por assistência, 10 por vitória."""
-    return XP_GOAL * goals + XP_ASSIST * assists + XP_WIN * wins
+def xp_for(goals, assists, wins, mvp=0):
+    """XP: 30 por gol, 20 por assistência, 10 por vitória e 50 por melhor da noite."""
+    return XP_GOAL * goals + XP_ASSIST * assists + XP_WIN * wins + XP_MVP * mvp
 
 
 def level_for(xp):
@@ -81,8 +82,28 @@ def calculate(nights, players, period, day):
         for m in night['matches']:
             if m['status'] == 'finished':
                 count_match(rows, m, teams, positions)
+        for pid in (night.get('mvp') or {}).get('winners', []):
+            rows[pid]['mvp'] += 1
     for row in rows.values():
-        row['xp'] = xp_for(row['goals'], row['assists'], row['wins'])
+        row['xp'] = xp_for(row['goals'], row['assists'], row['wins'], row['mvp'])
         row['level'] = level_for(row['xp'])
         row['average'] = row['conceded'] / row['keeper_games'] if row['keeper_games'] else None
     return list(rows.values())
+
+
+def mvp_result(night, votes, now):
+    """Resultado da votação da noite; None se a noite não teve votação (antiga ou aberta).
+
+    votes é {player_id: votos}. A contagem fica oculta enquanto vota (evita efeito manada).
+    Empate nos votos desempata pelo XP da noite; se ainda empatar, todos levam.
+    """
+    until = night.get('vote_until')
+    if until is None:
+        return None
+    is_open = now < until
+    winners = []
+    if votes and not is_open:
+        night_xp = {r['id']: r['xp'] for r in calculate([night], [], 'all', None)}
+        best = max((votes[p], night_xp.get(p, 0)) for p in votes)
+        winners = sorted(p for p in votes if (votes[p], night_xp.get(p, 0)) == best)
+    return {'until': until, 'open': is_open, 'total': sum(votes.values()), 'winners': winners}

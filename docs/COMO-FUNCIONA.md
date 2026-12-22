@@ -120,13 +120,21 @@ Arquivos usados por todas as telas:
 ### 3.6 Histórico e compartilhamento
 1. A tela **Histórico** pede as noites ao servidor (`GET /api/nights`), da mais nova para a mais antiga, 10 por vez ("Carregar noites anteriores").
 2. Cada noite mostra as partidas, os placares, os autores dos gols e os cartões.
-3. Toda noite com pelo menos uma partida encerrada tem o botão **Compartilhar**. Ele gera um **card de imagem** com os resultados e os destaques (artilharia, assistências, maior XP e melhor goleiro), junto com o mesmo resumo em texto. No celular abre o menu de compartilhar (é só escolher o WhatsApp); no computador baixa a imagem e abre o WhatsApp com o texto.
+3. Toda noite com pelo menos uma partida encerrada tem o botão **Compartilhar**. Ele gera um **card de imagem** com os resultados e os destaques (melhor da noite, artilharia, assistências, maior XP e melhor goleiro), junto com o mesmo resumo em texto. No celular abre o menu de compartilhar (é só escolher o WhatsApp); no computador baixa a imagem e abre o WhatsApp com o texto.
 4. O botão funciona para qualquer noite, inclusive as antigas e depois de fechar e abrir o sistema, porque o resumo é montado a partir dos dados salvos no servidor.
 5. A quadra ao vivo também tem o botão **Compartilhar no WhatsApp** no resumo da noite. As duas telas usam a mesma função (`nightSummary` em `metrics.js`), então o texto é sempre igual.
 6. O admin pode **corrigir** uma noite encerrada (editar ou apagar gol, apagar partida) em `history-admin.html`. Ranking e perfis se ajustam sozinhos, porque o XP é sempre recalculado a partir dos lances.
 
-### 3.7 Ranking, XP e níveis
-- Gol vale 30 XP, assistência 20 e vitória 10. Cartão não mexe no XP.
+### 3.7 Melhor da noite
+1. Quando o admin encerra a noite, abre uma votação de **2 horas**. Na quadra e no histórico aparecem os botões **Votar no melhor da noite** e **Enviar link da votação** (manda o link pelo WhatsApp).
+2. Qualquer pessoa com o link vota em `vote.html`, sem login. Só concorre quem jogou naquela noite. Vale **um voto por celular**: o servidor grava um cookie no aparelho e guarda só o hash dele (tabela `mvp_votes`).
+3. Enquanto a votação está aberta, ninguém vê a contagem, só que o voto foi registrado.
+4. O admin pode encerrar antes em `history-admin.html` (**Encerrar votação do melhor da noite**).
+5. Ganha o mais votado. Empate nos votos desempata pelo XP da noite; se ainda empatar, todos levam. O vencedor ganha **50 XP** e aparece no histórico, no card de imagem e no perfil ("Melhor da noite").
+6. Limite: quem apaga os cookies ou usa outro navegador consegue votar de novo. Noites encerradas antes desta funcionalidade não têm votação.
+
+### 3.8 Ranking, XP e níveis
+- Gol vale 30 XP, assistência 20, vitória 10 e melhor da noite 50. Cartão não mexe no XP.
 - Níveis: Bronze (0), Prata (300), Ouro (800), Diamante (1500) e Lenda (3000).
 - O XP **não é salvo**: é recalculado a cada consulta a partir de todas as partidas encerradas.
 
@@ -143,6 +151,7 @@ Arquivos usados por todas as telas:
 | `users` | O administrador (a senha fica embaralhada, nunca em texto). |
 | `auth_sessions` | Sessões de login abertas. |
 | `login_attempts` | Senhas erradas, para bloquear quem tenta adivinhar. |
+| `mvp_votes` | Votos do melhor da noite: noite, jogador e o hash do cookie do celular que votou. |
 | `audit_log` | Quem fez o quê e quando, incluindo uma cópia completa antes de zerar a temporada. |
 
 Em produção, o banco fica na Neon e o sistema roda no Render. No seu computador, o banco roda no Docker.

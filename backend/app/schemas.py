@@ -69,6 +69,11 @@ class Command(BaseModel):
         return self
 
 
+class VoteInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    player: StrictInt = Field(ge=1, le=MAX_INT)
+
+
 class HistoryChange(BaseModel):
     """Correção de uma noite encerrada: editar gol, apagar gol ou apagar partida."""
     model_config = ConfigDict(extra='forbid')

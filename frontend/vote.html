@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Votação pública do melhor da noite (link aberto, 1 voto por celular). Lógica em js/vote.js. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0d0b12">
+  <title>Fut Raiz | Melhor da noite</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/fr-192.png">
+  <link rel="apple-touch-icon" href="/assets/fr-180.png">
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/vote.js"></script>
+</head>
+<body data-page="vote">
+  <main id="main" class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Votação</p>
+        <h1>Melhor da noite</h1>
+        <p id="summary" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="vote" class="stack" aria-busy="true"></div>
+  </main>
+</body>
+</html>

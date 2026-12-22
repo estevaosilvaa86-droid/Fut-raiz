@@ -26,7 +26,7 @@ def version(engine):
 def test_banco_vazio_recebe_todas_as_tabelas():
     engine = fresh_engine()
     migrate(engine)
-    assert version(engine) == '0004'
+    assert version(engine) == '0005'
     assert set(Base.metadata.tables) <= set(inspect(engine).get_table_names())
 
 
@@ -37,7 +37,7 @@ def test_banco_anterior_as_migrations_preserva_dados():
         conn.execute(text('DROP TABLE alembic_version'))
         conn.execute(text("INSERT INTO players (name, nickname, position, active) VALUES ('A', 'A', 'linha', 1)"))
     migrate(engine)
-    assert version(engine) == '0004'
+    assert version(engine) == '0005'
     assert inspect(engine).has_table('audit_log')
     with engine.connect() as conn:
         assert conn.execute(text('SELECT count(*) FROM players')).scalar() == 1
@@ -47,7 +47,7 @@ def test_migrar_duas_vezes_nao_muda_nada():
     engine = fresh_engine()
     migrate(engine)
     migrate(engine)
-    assert version(engine) == '0004'
+    assert version(engine) == '0005'
 
 
 def test_modelos_e_migrations_estao_iguais():

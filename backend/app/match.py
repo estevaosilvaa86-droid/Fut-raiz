@@ -12,6 +12,7 @@ MIN_KEEPERS = 2
 MATCH_SECONDS = 420      # tempo único de 7 minutos
 GOALS_TO_WIN = 2
 RED_CARD_SECONDS = 120   # punição do vermelho, em tempo de jogo
+VOTE_SECONDS = 2 * 3600  # votação do melhor da noite fica aberta 2 h depois de encerrar
 MAX_PRESENT = 100
 MAX_MATCHES = 200
 MAX_ID = 2147483647
@@ -187,6 +188,7 @@ def close_night(d, m, p, at):
     if m and m['status'] != 'finished':
         fail('Encerre a partida primeiro')
     d['closed'] = True
+    d['vote_until'] = at + VOTE_SECONDS
 
 
 # ---------- Relógio da partida ----------

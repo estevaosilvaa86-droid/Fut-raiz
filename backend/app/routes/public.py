@@ -3,14 +3,14 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_session
 from ..match import project, public_view
-from ..models import Night, Player
+from ..models import MvpVote, Night, Player
 from ..profiles import build_profile
-from ..stats import calculate, today
+from ..stats import calculate, mvp_result, today
 
 router = APIRouter(prefix='/api')
 
@@ -26,11 +26,26 @@ def current_view(night, now):
     return {'id': night.id, **public_view(data)}
 
 
+def vote_counts(session, night_ids):
+    """{night_id: {player_id: votos}} numa consulta só."""
+    counts = {}
+    query = (select(MvpVote.night_id, MvpVote.player_id, func.count())
+             .where(MvpVote.night_id.in_(night_ids)).group_by(MvpVote.night_id, MvpVote.player_id))
+    for night_id, player_id, total in session.execute(query):
+        counts.setdefault(night_id, {})[player_id] = total
+    return counts
+
+
 def load_nights(session, newest_first=True, query=None):
+    """Noites públicas, cada uma com o resultado da votação do melhor da noite (mvp)."""
     if query is None:
         query = select(Night).order_by(Night.id.desc() if newest_first else Night.id)
     now = datetime.now(timezone.utc).timestamp()
-    return [current_view(n, now) for n in session.scalars(query)]
+    nights = [current_view(n, now) for n in session.scalars(query)]
+    counts = vote_counts(session, [n['id'] for n in nights])
+    for n in nights:
+        n['mvp'] = mvp_result(n, counts.get(n['id'], {}), now)
+    return nights
 
 
 def has_provisional(nights):
