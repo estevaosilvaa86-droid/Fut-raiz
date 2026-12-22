@@ -3,19 +3,18 @@
 import tempfile
 from pathlib import Path
 
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, text
 
 from backend.app import models  # noqa: F401  (registra as tabelas)
 from backend.app.database import Base
-from alembic import command
-
 from backend.app.migrate import BASELINE, alembic_config, migrate
 
 
 def fresh_engine():
-    return create_engine(f"sqlite:///{(Path(tempfile.mkdtemp()) / 'm.db').as_posix()}")
+    return create_engine(f'sqlite:///{(Path(tempfile.mkdtemp()) / "m.db").as_posix()}')
 
 
 def version(engine):
@@ -61,10 +60,13 @@ def test_modelos_e_migrations_estao_iguais():
 def test_restricoes_do_banco():
     import pytest
     from sqlalchemy.exc import IntegrityError
+
     engine = fresh_engine()
     migrate(engine)
-    for sql in ("INSERT INTO players (name, nickname, position, active) VALUES ('A', 'A', 'atacante', 1)",
-                "INSERT INTO login_attempts (key, count, until) VALUES ('k', -1, '2026-01-01')"):
+    for sql in (
+        "INSERT INTO players (name, nickname, position, active) VALUES ('A', 'A', 'atacante', 1)",
+        "INSERT INTO login_attempts (key, count, until) VALUES ('k', -1, '2026-01-01')",
+    ):
         with pytest.raises(IntegrityError), engine.begin() as conn:
             conn.execute(text(sql))
     assert 'ix_auth_sessions_expires' in {i['name'] for i in inspect(engine).get_indexes('auth_sessions')}

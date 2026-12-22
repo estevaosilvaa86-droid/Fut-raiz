@@ -3,7 +3,7 @@
 import hashlib
 import os
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, Request
 from pwdlib import PasswordHash
@@ -18,11 +18,11 @@ DUMMY_HASH = passwords.hash(secrets.token_urlsafe(16))  # iguala o tempo do logi
 
 ADMIN_PASSWORD_MIN = 12
 SESSION_LIFETIME = timedelta(hours=12)
-SESSION_IDLE = timedelta(hours=2)          # sem uso por 2 h, a sessão cai mesmo antes das 12 h
-LAST_SEEN_STEP = timedelta(minutes=1)      # evita uma escrita no banco por requisição
+SESSION_IDLE = timedelta(hours=2)  # sem uso por 2 h, a sessão cai mesmo antes das 12 h
+LAST_SEEN_STEP = timedelta(minutes=1)  # evita uma escrita no banco por requisição
 LOGIN_WINDOW = timedelta(minutes=15)
-FAILS_PER_IP = 5      # depois disso, espera de 1, 2, 4, 8 e 15 minutos
-FAILS_PER_USER = 50   # teto contra tentativas espalhadas por muitos IPs
+FAILS_PER_IP = 5  # depois disso, espera de 1, 2, 4, 8 e 15 minutos
+FAILS_PER_USER = 50  # teto contra tentativas espalhadas por muitos IPs
 MAX_WAIT_MINUTES = 15
 READ_METHODS = ('GET', 'HEAD')
 
@@ -34,7 +34,7 @@ def digest(text):
 
 def utc(value):
     """O SQLite devolve datas sem fuso; o Postgres, com fuso."""
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
 
 
 def cookie_secure():
@@ -43,10 +43,11 @@ def cookie_secure():
 
 # ---------- Sessão ----------
 
+
 def valid_session(request, session):
     """Sessão do cookie, se ainda vale (dentro das 12 h e usada nas últimas 2 h)."""
     auth = session.get(Auth, digest(request.cookies.get('session', '')))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not auth or utc(auth.expires) <= now:
         return None
     if auth.last_seen is not None and now - utc(auth.last_seen) >= SESSION_IDLE:
@@ -67,7 +68,7 @@ def require_admin(request: Request, session: Session = Depends(get_session)):
 
 def touch(session, auth):
     """Atualiza o "visto por último" da sessão (no máximo uma vez por minuto) para medir a inatividade."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if auth.last_seen is None or now - utc(auth.last_seen) > LAST_SEEN_STEP:
         auth.last_seen = now
         session.commit()
@@ -110,6 +111,7 @@ def sync_admin(session):
 
 
 # ---------- Bloqueio de login ----------
+
 
 def client_ip(request):
     """IP de quem fez a requisição, usado no bloqueio de login."""

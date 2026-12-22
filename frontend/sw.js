@@ -1,4 +1,4 @@
-// FUT-RAIZ: cache exclusivo da interface offline da quadra.
+// Rede primeiro. Sem internet, a quadra ao vivo abre do cache para o admin continuar registrando a partida.
 const CACHE = 'futraiz-live-v30';
 const ASSETS = ['/live.html', '/js/live.js', '/js/ui.js', '/js/metrics.js', '/js/share-card.js', '/js/theme.js',
   '/css/tokens.css', '/css/ui.css', '/css/pages.css', '/css/live.css',

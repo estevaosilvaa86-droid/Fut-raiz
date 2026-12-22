@@ -24,8 +24,9 @@ sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
-from backend.app.main import app  # noqa: E402
+
 from backend.app.database import Base, engine  # noqa: E402
+from backend.app.main import app  # noqa: E402
 from backend.app.match import integrity_problems  # noqa: E402
 
 ADMIN = ('admin', 'senha-de-teste-123')

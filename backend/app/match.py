@@ -3,15 +3,16 @@
 As funções recebem o dicionário da noite (d), a partida atual (m), o payload do comando (p)
 e o horário do comando (at, em segundos), e alteram d no lugar.
 """
+
 import copy
 import random
 
 LINE_PLAYERS = 5
 TEAM_SIZE = LINE_PLAYERS + 1
 MIN_KEEPERS = 2
-MATCH_SECONDS = 420      # tempo único de 7 minutos
+MATCH_SECONDS = 420  # tempo único de 7 minutos
 GOALS_TO_WIN = 2
-RED_CARD_SECONDS = 120   # punição do vermelho, em tempo de jogo
+RED_CARD_SECONDS = 120  # punição do vermelho, em tempo de jogo
 VOTE_SECONDS = 2 * 3600  # votação do melhor da noite fica aberta 2 h depois de encerrar
 MAX_PRESENT = 100
 MAX_MATCHES = 200
@@ -28,6 +29,7 @@ def fail(message):
 
 
 # ---------- Relógio e placar ----------
+
 
 def elapsed(m, at):
     running = max(0, at - m['since']) if m['status'] == 'running' else 0
@@ -88,8 +90,7 @@ def red_card_ends(m):
     cards = m.get('cards', [])
     ends = {i: c['second'] + RED_CARD_SECONDS for i, c in enumerate(cards) if c['color'] == 'red'}
     for e in sorted(m['events'], key=lambda e: e['second']):
-        active = [i for i in ends
-                  if cards[i]['team'] != e['team'] and cards[i]['second'] <= e['second'] < ends[i]]
+        active = [i for i in ends if cards[i]['team'] != e['team'] and cards[i]['second'] <= e['second'] < ends[i]]
         if active:
             ends[min(active, key=ends.get)] = e['second']
     return ends
@@ -103,10 +104,14 @@ def expelled(m, second):
 
 # ---------- Nova noite ----------
 
+
 def check_presence(ids):
-    valid = (isinstance(ids, list) and len(ids) <= MAX_PRESENT
-             and all(type(i) is int and 1 <= i <= MAX_ID for i in ids)
-             and len(set(ids)) == len(ids))
+    valid = (
+        isinstance(ids, list)
+        and len(ids) <= MAX_PRESENT
+        and all(type(i) is int and 1 <= i <= MAX_ID for i in ids)
+        and len(set(ids)) == len(ids)
+    )
     if not valid:
         fail('Presença inválida')
 
@@ -127,6 +132,7 @@ def new_night(roster, date):
 
 # ---------- Ações da noite ----------
 
+
 def draw_teams(roster):
     """Sorteia times de 1 goleiro + 5 de linha; quem sobra fica de fora."""
     keepers = [i for i, x in roster.items() if x['position'] == 'goleiro']
@@ -134,7 +140,7 @@ def draw_teams(roster):
     random.shuffle(keepers)
     random.shuffle(line)
     count = min(len(keepers), len(line) // LINE_PLAYERS)
-    return [[keepers[i], *line[i * LINE_PLAYERS:(i + 1) * LINE_PLAYERS]] for i in range(count)]
+    return [[keepers[i], *line[i * LINE_PLAYERS : (i + 1) * LINE_PLAYERS]] for i in range(count)]
 
 
 def check_groups(groups, roster):
@@ -142,9 +148,12 @@ def check_groups(groups, roster):
         fail('São necessários dois times completos')
     used = set()
     for group in groups:
-        valid = (isinstance(group, list) and len(group) == TEAM_SIZE
-                 and all(type(i) is int and i in roster and i not in used for i in group)
-                 and len(set(group)) == TEAM_SIZE)
+        valid = (
+            isinstance(group, list)
+            and len(group) == TEAM_SIZE
+            and all(type(i) is int and i in roster and i not in used for i in group)
+            and len(set(group)) == TEAM_SIZE
+        )
         if not valid:
             fail('Escalação inválida ou repetida')
         positions = [roster[i]['position'] for i in group]
@@ -172,14 +181,16 @@ def next_match(d, m, p, at):
         fail('Encerre a partida atual')
     pair = p.get('teams')
     available = d['queue'] + (m['teams'] if m else [])
-    valid = (isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
-             and all(type(i) is int and i in available for i in pair))
+    valid = (
+        isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1] and all(type(i) is int and i in available for i in pair)
+    )
     if not valid:
         fail('Escolha dois times diferentes')
     if len(d['matches']) >= MAX_MATCHES:
         fail('Limite de partidas por noite atingido')
-    d['matches'].append({'teams': pair, 'events': [], 'cards': [], 'status': 'ready',
-                         'elapsed': 0, 'since': None, 'reason': None})
+    d['matches'].append(
+        {'teams': pair, 'events': [], 'cards': [], 'status': 'ready', 'elapsed': 0, 'since': None, 'reason': None}
+    )
     d['queue'] = [i for i in available if i not in pair]
 
 
@@ -192,6 +203,7 @@ def close_night(d, m, p, at):
 
 
 # ---------- Relógio da partida ----------
+
 
 def start(d, m, p, at):
     if m['status'] != 'ready':
@@ -229,6 +241,7 @@ def end(d, m, p, at):
 
 # ---------- Gols ----------
 
+
 def check_goal_players(d, m, team, author, assist, own):
     """Autor do time certo (ou do adversário, se gol contra) e assistência de outro colega."""
     squads = members(d)
@@ -253,8 +266,13 @@ def settle_score(m, previous_status, at):
 
 def goal_from_payload(d, m, p):
     team, author, assist, own = p.get('team'), p.get('author'), p.get('assist'), p.get('own', False)
-    valid = (type(team) is int and team in m['teams'] and type(author) is int and type(own) is bool
-             and (assist is None or type(assist) is int))
+    valid = (
+        type(team) is int
+        and team in m['teams']
+        and type(author) is int
+        and type(own) is bool
+        and (assist is None or type(assist) is int)
+    )
     if not valid:
         fail('Gol inválido')
     check_goal_players(d, m, team, author, assist, own)
@@ -298,13 +316,19 @@ def undo_goal(d, m, p, at):
 
 # ---------- Cartões ----------
 
+
 def card(d, m, p, at):
     """Registra cartão. Segundo amarelo vira vermelho; o vermelho começa a punição de 2 minutos."""
     if m['status'] not in ('running', 'paused'):
         fail('Inicie a partida para dar cartão')
     team, player, color = p.get('team'), p.get('player'), p.get('color')
-    valid = (type(team) is int and team in m['teams'] and type(player) is int
-             and player in members(d)[team] and color in ('yellow', 'red'))
+    valid = (
+        type(team) is int
+        and team in m['teams']
+        and type(player) is int
+        and player in members(d)[team]
+        and color in ('yellow', 'red')
+    )
     if not valid:
         fail('Cartão inválido')
     if player in expelled(m, int(elapsed(m, at))):
@@ -312,8 +336,7 @@ def card(d, m, p, at):
     cards = m.setdefault('cards', [])
     second_yellow = color == 'yellow' and any(c['player'] == player and c['color'] == 'yellow' for c in cards)
     color = 'red' if second_yellow else color
-    cards.append({'team': team, 'player': player, 'color': color,
-                  'second_yellow': second_yellow, 'second': int(elapsed(m, at))})
+    cards.append({'team': team, 'player': player, 'color': color, 'second_yellow': second_yellow, 'second': int(elapsed(m, at))})
     return {**p, 'recorded': color}
 
 
@@ -329,8 +352,18 @@ def uncard(d, m, p, at):
 # ---------- Despacho ----------
 
 NIGHT_ACTIONS = {'teams': set_teams, 'next': next_match, 'close': close_night}
-MATCH_ACTIONS = {'start': start, 'resume': resume, 'pause': pause, 'expire': expire, 'end': end,
-                 'goal': goal, 'edit': edit_goal, 'undo': undo_goal, 'card': card, 'uncard': uncard}
+MATCH_ACTIONS = {
+    'start': start,
+    'resume': resume,
+    'pause': pause,
+    'expire': expire,
+    'end': end,
+    'goal': goal,
+    'edit': edit_goal,
+    'undo': undo_goal,
+    'card': card,
+    'uncard': uncard,
+}
 
 
 def apply(d, action, p, at):
@@ -344,6 +377,7 @@ def apply(d, action, p, at):
 
 
 # ---------- Correção do histórico ----------
+
 
 def correct_history(d, change):
     """Corrige um gol ou apaga uma partida de noite encerrada."""
@@ -366,8 +400,7 @@ def correct_history(d, change):
             fail('Time inválido')
         check_goal_players(d, m, change.team, change.author, change.assist, change.own)
         second = int(m['elapsed']) if change.action == 'goal' else events[change.index]['second']
-        event = {'team': change.team, 'author': change.author, 'assist': change.assist,
-                 'own': change.own, 'second': second}
+        event = {'team': change.team, 'author': change.author, 'assist': change.assist, 'own': change.own, 'second': second}
         if change.action == 'goal':
             events.append(event)
         else:
@@ -387,6 +420,7 @@ def corrected_reason(m):
 
 # ---------- Integridade do documento ----------
 
+
 def integrity_problems(d):
     """Lista referências quebradas no JSON da noite (jogadores, times, lances). Vazia se está íntegro."""
     roster = [x['id'] for x in d['players']]
@@ -398,9 +432,9 @@ def integrity_problems(d):
     seen = set()
     for t in d['teams']:
         if set(t['players']) - known:
-            problems.append(f"time {t['id']} com jogador fora do elenco")
+            problems.append(f'time {t["id"]} com jogador fora do elenco')
         if seen & set(t['players']):
-            problems.append(f"time {t['id']} repete jogador de outro time")
+            problems.append(f'time {t["id"]} repete jogador de outro time')
         seen |= set(t['players'])
     if set(d['queue']) - team_ids:
         problems.append('fila com time inexistente')

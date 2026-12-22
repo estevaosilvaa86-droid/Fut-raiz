@@ -1,4 +1,3 @@
-// Painel inicial: partida em andamento, fila de times, top 3 e atalhos.
 import {$, h, icon, api, session, mountShell, markLive, avatar, levelBadge, stateView, errorView,
   skeleton, teamColor, fmtClock, getMe} from './ui.js';
 import {rankByXp, secondsLeft} from './metrics.js';

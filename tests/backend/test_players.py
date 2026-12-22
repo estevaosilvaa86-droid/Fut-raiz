@@ -31,7 +31,7 @@ def test_cadastro_valida_campos(client, admin):
 def test_edicao_de_jogador(client, admin):
     p = new_player(client, admin, 'Zico')
     body = {'name': 'Arthur', 'nickname': 'Galinho', 'position': 'linha', 'active': False}
-    r = client.put(f"/api/players/{p['id']}", json=body, headers=admin)
+    r = client.put(f'/api/players/{p["id"]}', json=body, headers=admin)
     assert r.json()['nickname'] == 'Galinho' and r.json()['active'] is False
     assert client.put('/api/players/999', json=body, headers=admin).status_code == 404
 
@@ -39,6 +39,6 @@ def test_edicao_de_jogador(client, admin):
 def test_perfil_publico(client, admin):
     p = new_player(client, admin, 'Zico')
     client.cookies.clear()
-    r = client.get(f"/api/players/{p['id']}/profile")
+    r = client.get(f'/api/players/{p["id"]}/profile')
     assert r.status_code == 200 and r.json()['name'] == 'Zico'
     assert client.get('/api/players/999/profile').status_code == 404

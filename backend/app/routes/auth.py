@@ -1,6 +1,6 @@
 """Rotas de login, logout e verificação de sessão do administrador."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
@@ -9,8 +9,7 @@ from ..audit import audit
 from ..database import LOGIN_LOCK, advisory_lock, get_session
 from ..models import Auth
 from ..schemas import Login
-from ..security import (SESSION_LIFETIME, LoginThrottle, check_password, client_ip, cookie_secure,
-                        require_admin, start_session)
+from ..security import SESSION_LIFETIME, LoginThrottle, check_password, client_ip, cookie_secure, require_admin, start_session
 
 router = APIRouter(prefix='/api')
 
@@ -27,7 +26,7 @@ def login(data: Login, response: Response, request: Request, session: Session = 
     Erros repetidos bloqueiam por um tempo crescente; toda tentativa vai para a auditoria.
     """
     advisory_lock(session, LOGIN_LOCK)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ip = client_ip(request)
     throttle = LoginThrottle(session, data.username, ip, now)
     wait = throttle.wait_seconds()
@@ -44,8 +43,9 @@ def login(data: Login, response: Response, request: Request, session: Session = 
     token, csrf = start_session(session, request, now)
     audit(session, 'login', actor=admin.username, ip=ip)
     session.commit()
-    response.set_cookie('session', token, httponly=True, secure=cookie_secure(), samesite='strict',
-                        max_age=int(SESSION_LIFETIME.total_seconds()))
+    response.set_cookie(
+        'session', token, httponly=True, secure=cookie_secure(), samesite='strict', max_age=int(SESSION_LIFETIME.total_seconds())
+    )
     return {'csrf': csrf}
 
 

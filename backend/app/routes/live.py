@@ -1,9 +1,10 @@
 """Partida ao vivo: leitura pública e comandos do admin (online ou da fila offline)."""
+
 import copy
 import hashlib
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -19,14 +20,14 @@ from ..security import require_admin
 
 router = APIRouter(prefix='/api')
 
-MAX_OFFLINE_SECONDS = 12 * 3600   # comando da fila offline pode ter até 12 h
-CLOCK_TOLERANCE = 5               # relógio do celular um pouco adiantado
-MAX_RECEIPTS = 5000               # recibos guardados por noite para reconhecer reenvios
-RECEIPTS_AFTER_CLOSE = 50         # noite fechada só precisa reconhecer reenvios recentes
+MAX_OFFLINE_SECONDS = 12 * 3600  # comando da fila offline pode ter até 12 h
+CLOCK_TOLERANCE = 5  # relógio do celular um pouco adiantado
+MAX_RECEIPTS = 5000  # recibos guardados por noite para reconhecer reenvios
+RECEIPTS_AFTER_CLOSE = 50  # noite fechada só precisa reconhecer reenvios recentes
 
 
 def server_now():
-    return datetime.now(timezone.utc).timestamp()
+    return datetime.now(UTC).timestamp()
 
 
 def latest_night(session, lock=False):
@@ -74,7 +75,7 @@ def create_night(session, night, c):
     active = session.scalars(select(Player).where(Player.active.is_(True), Player.id.in_(ids)))
     roster = [{'id': p.id, 'name': p.nickname, 'position': p.position} for p in active]
     match.check_roster(roster, ids)
-    d = match.new_night(roster, datetime.now(timezone.utc).isoformat())
+    d = match.new_night(roster, datetime.now(UTC).isoformat())
     night = Night(data=d)
     session.add(night)
     session.flush()

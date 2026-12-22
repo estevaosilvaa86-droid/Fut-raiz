@@ -1,4 +1,5 @@
 """Concorrência real só existe no Postgres (trava + versão). Rode com TEST_DATABASE_URL apontando para um."""
+
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -23,9 +24,14 @@ def send_together(night, bodies):
 
 
 def goal_body(night, author, command_id=None):
-    return {'action': 'goal', 'version': night.state['version'], 'night_id': night.state['id'],
-            'command_id': command_id or str(uuid.uuid4()), 'at': time.time(),
-            'payload': {'team': 1, 'author': author}}
+    return {
+        'action': 'goal',
+        'version': night.state['version'],
+        'night_id': night.state['id'],
+        'command_id': command_id or str(uuid.uuid4()),
+        'at': time.time(),
+        'payload': {'team': 1, 'author': author},
+    }
 
 
 def test_dois_gols_diferentes_ao_mesmo_tempo(client, night):

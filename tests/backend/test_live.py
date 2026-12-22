@@ -85,8 +85,10 @@ def fill_receipts(total):
     """Simula uma noite longa: grava recibos de comandos antigos direto no banco."""
     from sqlalchemy import select
     from sqlalchemy.orm import Session
+
     from backend.app.database import engine
     from backend.app.models import Night
+
     with Session(engine) as s:
         night = s.scalar(select(Night))
         data = dict(night.data)
@@ -114,6 +116,7 @@ def test_comando_antigo_sem_recibo_nao_e_aplicado_de_novo(night):
 
 def test_recibos_ficam_limitados(client, night):
     from backend.app.routes.live import MAX_RECEIPTS, RECEIPTS_AFTER_CLOSE
+
     night.ok('start')
     fill_receipts(MAX_RECEIPTS)
     night.ok('pause')
@@ -127,8 +130,10 @@ def test_recibos_ficam_limitados(client, night):
 def raw_night():
     from sqlalchemy import select
     from sqlalchemy.orm import Session
+
     from backend.app.database import engine
     from backend.app.models import Night
+
     with Session(engine) as s:
         return s.scalar(select(Night)).data
 
@@ -137,8 +142,10 @@ def age_running_match(seconds):
     """Faz a partida em andamento parecer ter começado há `seconds` segundos."""
     from sqlalchemy import select
     from sqlalchemy.orm import Session
+
     from backend.app.database import engine
     from backend.app.models import Night
+
     with Session(engine) as s:
         night = s.scalar(select(Night))
         data = dict(night.data)
@@ -225,9 +232,11 @@ def test_desfazer_em_partida_encerrada_por_tempo_ou_manual_nao_reabre(night):
 
 def test_historico_paginado(client, admin):
     from sqlalchemy.orm import Session
+
     from backend.app.database import engine
     from backend.app.match import new_night
     from backend.app.models import Night
+
     with Session(engine) as s:
         for i in range(25):
             data = new_night([], f'2026-01-{i + 1:02d}T00:00:00+00:00')
@@ -236,7 +245,7 @@ def test_historico_paginado(client, admin):
         s.commit()
     first = client.get('/api/nights?limit=10').json()
     assert [n['id'] for n in first] == list(range(25, 15, -1))
-    rest = client.get(f"/api/nights?limit=10&before={first[-1]['id']}").json()
+    rest = client.get(f'/api/nights?limit=10&before={first[-1]["id"]}').json()
     assert [n['id'] for n in rest] == list(range(15, 5, -1))
     assert len(client.get('/api/nights').json()) == 25  # sem limit: todas (tela do admin)
     assert client.get('/api/nights?limit=0').status_code == 422
@@ -245,6 +254,7 @@ def test_historico_paginado(client, admin):
 
 def test_integridade_aponta_referencias_quebradas(night):
     from backend.app.match import integrity_problems
+
     broken = {**night.state, 'queue': [99], 'teams': [*night.state['teams'][:1], {'id': 2, 'players': [999]}]}
     problems = integrity_problems(broken)
     assert 'fila com time inexistente' in problems and 'time 2 com jogador fora do elenco' in problems

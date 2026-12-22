@@ -1,5 +1,6 @@
 """Leituras públicas: histórico de noites, ranking e perfil."""
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -29,8 +30,11 @@ def current_view(night, now):
 def vote_counts(session, night_ids):
     """{night_id: {player_id: votos}} numa consulta só."""
     counts = {}
-    query = (select(MvpVote.night_id, MvpVote.player_id, func.count())
-             .where(MvpVote.night_id.in_(night_ids)).group_by(MvpVote.night_id, MvpVote.player_id))
+    query = (
+        select(MvpVote.night_id, MvpVote.player_id, func.count())
+        .where(MvpVote.night_id.in_(night_ids))
+        .group_by(MvpVote.night_id, MvpVote.player_id)
+    )
     for night_id, player_id, total in session.execute(query):
         counts.setdefault(night_id, {})[player_id] = total
     return counts
@@ -40,7 +44,7 @@ def load_nights(session, newest_first=True, query=None):
     """Noites públicas, cada uma com o resultado da votação do melhor da noite (mvp)."""
     if query is None:
         query = select(Night).order_by(Night.id.desc() if newest_first else Night.id)
-    now = datetime.now(timezone.utc).timestamp()
+    now = datetime.now(UTC).timestamp()
     nights = [current_view(n, now) for n in session.scalars(query)]
     counts = vote_counts(session, [n['id'] for n in nights])
     for n in nights:
@@ -53,8 +57,11 @@ def has_provisional(nights):
 
 
 @router.get('/nights')
-def list_nights(limit: int | None = Query(None, ge=1, le=MAX_PAGE), before: int | None = Query(None, ge=1),
-                session: Session = Depends(get_session)):
+def list_nights(
+    limit: int | None = Query(None, ge=1, le=MAX_PAGE),
+    before: int | None = Query(None, ge=1),
+    session: Session = Depends(get_session),
+):
     """Noites da mais recente para a mais antiga. Com limit, pagina; before é o id da última noite já carregada.
 
     Sem limit devolve todas: a tela do admin precisa das versões de todas para zerar a temporada.

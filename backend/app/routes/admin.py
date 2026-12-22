@@ -1,6 +1,7 @@
 """Ferramentas do admin: corrigir histórico, zerar temporada e exportar backup."""
+
 import copy
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
@@ -43,7 +44,7 @@ def close_vote(night_id: int, session: Session = Depends(get_session), auth=Depe
     night = session.get(Night, night_id)
     if not night or 'vote_until' not in night.data:
         raise HTTPException(404, 'Esta noite não tem votação')
-    now = datetime.now(timezone.utc).timestamp()
+    now = datetime.now(UTC).timestamp()
     if night.data['vote_until'] <= now:
         fail('Votação já encerrada')
     d = copy.deepcopy(night.data)
@@ -65,8 +66,12 @@ def reset_history(c: ResetHistory, session: Session = Depends(get_session), auth
     if c.versions != {str(n.id): n.data['version'] for n in nights}:
         fail('Histórico mudou. Atualize a página')
     votes = list(session.scalars(select(MvpVote)))
-    audit(session, 'temporada.zerar', backup=[{'id': n.id, 'data': n.data} for n in nights],  # cópia para restaurar
-          votes=[vote_dict(v) for v in votes])
+    audit(
+        session,
+        'temporada.zerar',
+        backup=[{'id': n.id, 'data': n.data} for n in nights],  # cópia para restaurar
+        votes=[vote_dict(v) for v in votes],
+    )
     for vote in votes:
         session.delete(vote)
     session.flush()  # votos antes das noites, por causa da chave estrangeira
@@ -79,7 +84,7 @@ def reset_history(c: ResetHistory, session: Session = Depends(get_session), auth
 @router.get('/export')
 def export(session: Session = Depends(get_session), auth=Depends(require_admin)):
     """Baixa um backup JSON com todos os jogadores e noites."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     data = {
         'exported_at': now.isoformat(),
         'players': [p.as_dict() for p in session.scalars(select(Player).order_by(Player.id))],

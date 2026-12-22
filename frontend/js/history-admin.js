@@ -1,4 +1,3 @@
-// Administração do histórico: corrigir gols, excluir partidas, exportar e zerar a temporada.
 import {$, h, api, session, clearSession, mountShell, toast, confirmDialog, button, iconButton, stateView,
   errorView, skeleton, fmtDate} from './ui.js';
 

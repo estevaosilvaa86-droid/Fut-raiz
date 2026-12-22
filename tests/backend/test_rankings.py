@@ -38,8 +38,13 @@ def test_limites_de_nivel():
             'date': '2026-01-01T00:00:00+00:00',
             'players': [{'id': 1, 'name': 'A', 'position': 'linha'}],
             'teams': [{'id': 1, 'players': [1]}, {'id': 2, 'players': []}],
-            'matches': [{'teams': [1, 2], 'status': 'finished',
-                         'events': [{'team': 1, 'author': 1, 'assist': None, 'own': False}] * goals}],
+            'matches': [
+                {
+                    'teams': [1, 2],
+                    'status': 'finished',
+                    'events': [{'team': 1, 'author': 1, 'assist': None, 'own': False}] * goals,
+                }
+            ],
         }
         players = [{'id': 1, 'nickname': 'A', 'position': 'linha'}]
         return calculate([night], players, 'all', date(2026, 1, 1))[0]['level']
@@ -61,8 +66,10 @@ def test_goleiro_que_virou_linha_mantem_gols_sofridos(client, night, admin):
     night.ok('goal', {'team': 1, 'author': night.line[0]})
     night.ok('end')
     keeper = night.keepers[1]
+
     def row():
         return {r['id']: r for r in client.get('/api/rankings').json()['players']}[keeper]
+
     assert (row()['conceded'], row()['keeper_games']) == (1, 1)
     body = {'name': 'Goleiro1 Completo', 'nickname': 'Goleiro1', 'position': 'linha'}
     assert client.put(f'/api/players/{keeper}', json=body, headers=admin).status_code == 200
@@ -71,11 +78,19 @@ def test_goleiro_que_virou_linha_mantem_gols_sofridos(client, night, admin):
 
 def test_media_do_goleiro_usa_so_os_jogos_no_gol():
     def night(position, conceded):
-        return {'date': '2026-01-01T00:00:00+00:00',
-                'players': [{'id': 1, 'name': 'A', 'position': position}, {'id': 2, 'name': 'B', 'position': 'linha'}],
-                'teams': [{'id': 1, 'players': [1]}, {'id': 2, 'players': [2]}],
-                'matches': [{'teams': [1, 2], 'status': 'finished',
-                             'events': [{'team': 2, 'author': 2, 'assist': None, 'own': False}] * conceded}]}
+        return {
+            'date': '2026-01-01T00:00:00+00:00',
+            'players': [{'id': 1, 'name': 'A', 'position': position}, {'id': 2, 'name': 'B', 'position': 'linha'}],
+            'teams': [{'id': 1, 'players': [1]}, {'id': 2, 'players': [2]}],
+            'matches': [
+                {
+                    'teams': [1, 2],
+                    'status': 'finished',
+                    'events': [{'team': 2, 'author': 2, 'assist': None, 'own': False}] * conceded,
+                }
+            ],
+        }
+
     players = [{'id': 1, 'nickname': 'A', 'position': 'linha'}, {'id': 2, 'nickname': 'B', 'position': 'linha'}]
     row = calculate([night('goleiro', 2), night('linha', 1)], players, 'all', date(2026, 1, 1))[0]
     assert (row['games'], row['keeper_games'], row['conceded'], row['clean'], row['average']) == (2, 1, 2, 0, 2.0)
