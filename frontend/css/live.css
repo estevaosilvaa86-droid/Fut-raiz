@@ -69,11 +69,11 @@
   font: 700 var(--fs-lg)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .04em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.team-name::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--team); }
+.team-name::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--team); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
 .penalty { min-height: 1.5em; font-size: var(--fs-xs); font-weight: 800; color: var(--live); letter-spacing: .02em; }
 .score-value { font: 800 var(--fs-score)/.9 var(--font-display); font-variant-numeric: tabular-nums; }
 .score-sep { align-self: center; font: 700 var(--fs-2xl)/1 var(--font-display); color: var(--text-faint); }
-.score-pop .score-value { animation: score-pop var(--dur-slow) var(--ease); color: var(--team); }
+.score-pop .score-value { animation: score-pop var(--dur-slow) var(--ease); color: var(--team-ink, var(--team)); }
 @keyframes score-pop { 0% { transform: scale(.6); opacity: .3; } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .match-finished .score-value { color: var(--text-muted); }
 
@@ -86,7 +86,7 @@
   border: 2px solid color-mix(in srgb, var(--team) 60%, transparent); font-size: var(--fs-md);
 }
 .goal-btn:hover { background: color-mix(in srgb, var(--team) 26%, var(--surface-2)); }
-.goal-btn .icon { width: 26px; height: 26px; color: var(--team); }
+.goal-btn .icon { width: 26px; height: 26px; color: var(--team-ink, var(--team)); }
 .controls { display: grid; gap: var(--sp-2); }
 .controls:empty { display: none; }
 @media (min-width: 640px) {
@@ -130,7 +130,7 @@
 .manual-team legend { display: inline-flex; align-items: center; gap: var(--sp-2); float: left; width: 100%; }
 
 /* Times e fila */
-.team-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--team, var(--accent)); }
+.team-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--team, var(--accent)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
 .team-card { padding: var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); border-left: 4px solid var(--team); display: grid; gap: var(--sp-1); }
 .team-card-head { display: flex; align-items: center; gap: var(--sp-2); }
 .team-card-head .badge { margin-left: auto; }

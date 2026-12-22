@@ -73,6 +73,7 @@ Arquivos usados por todas as telas:
 
 - `js/ui.js`: peças comuns (menu, botões, avisos, chamadas à API, botão de compartilhar no WhatsApp).
 - `js/metrics.js`: contas que as telas mostram (nível, cronômetro, punição do cartão vermelho, resumo da noite para compartilhar). Fica separado para poder ser testado.
+- `js/share-card.js`: desenha o card de imagem da noite para compartilhar no WhatsApp.
 - `js/theme.js`: aplica o tema claro ou escuro antes de a tela aparecer.
 - `sw.js`: o *service worker*, que guarda uma cópia da quadra no aparelho para ela abrir mesmo sem internet.
 - `manifest.webmanifest`: permite instalar o Fut Raiz como aplicativo no celular.
@@ -84,7 +85,7 @@ Arquivos usados por todas as telas:
 ### 3.1 Criar a noite e a partida
 1. O admin abre **Quadra ao vivo** e marca quem está presente.
 2. A tela envia o comando `create`. O backend confere se há goleiros e jogadores de linha suficientes e abre uma **noite** nova (só se a anterior estiver encerrada).
-3. O admin monta os times na mão ou pede o sorteio (comando `teams`). Cada time tem 1 goleiro e 5 de linha; todos vão para a **fila**.
+3. O admin monta os times na mão ou pede o sorteio (comando `teams`). Cada time tem 1 goleiro e 5 de linha; todos vão para a **fila**. As cores são fixas, iguais aos coletes: Time 1 vermelho, Time 2 azul, Time 3 verde e Time 4 preto (definidas em `css/tokens.css`).
 4. O admin escolhe os dois times da partida (comando `next`). A partida nasce "pronta", com o cronômetro parado.
 
 ### 3.2 Partida ao vivo
@@ -119,7 +120,7 @@ Arquivos usados por todas as telas:
 ### 3.6 Histórico e compartilhamento
 1. A tela **Histórico** pede as noites ao servidor (`GET /api/nights`), da mais nova para a mais antiga, 10 por vez ("Carregar noites anteriores").
 2. Cada noite mostra as partidas, os placares, os autores dos gols e os cartões.
-3. Toda noite com pelo menos uma partida encerrada tem o botão **Compartilhar**. Ele abre o WhatsApp com o resumo pronto: resultados, artilharia, assistências, maior XP e melhor goleiro.
+3. Toda noite com pelo menos uma partida encerrada tem o botão **Compartilhar**. Ele gera um **card de imagem** com os resultados e os destaques (artilharia, assistências, maior XP e melhor goleiro), junto com o mesmo resumo em texto. No celular abre o menu de compartilhar (é só escolher o WhatsApp); no computador baixa a imagem e abre o WhatsApp com o texto.
 4. O botão funciona para qualquer noite, inclusive as antigas e depois de fechar e abrir o sistema, porque o resumo é montado a partir dos dados salvos no servidor.
 5. A quadra ao vivo também tem o botão **Compartilhar no WhatsApp** no resumo da noite. As duas telas usam a mesma função (`nightSummary` em `metrics.js`), então o texto é sempre igual.
 6. O admin pode **corrigir** uma noite encerrada (editar ou apagar gol, apagar partida) em `history-admin.html`. Ranking e perfis se ajustam sozinhos, porque o XP é sempre recalculado a partir dos lances.

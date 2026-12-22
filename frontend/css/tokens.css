@@ -39,13 +39,14 @@
   --silver: #c9d3dc;
   --bronze: #d9925b;
 
-  /* Cores dos times (marcadores, nunca texto) */
-  --team-1: #bca5ff;
-  --team-2: #6cb6ff;
-  --team-3: #f2b84b;
-  --team-4: #ff8a65;
-  --team-5: #34d17f;
-  --team-6: #3fd0c9;
+  /* Cores fixas dos coletes: Time 1 vermelho, 2 azul, 3 verde, 4 preto (marcadores, nunca texto) */
+  --team-1: #e5383b;
+  --team-2: #3b82f6;
+  --team-3: #22c55e;
+  --team-4: #111111;
+  --team-5: #f2b84b;
+  --team-6: #ff8a65;
+  --team-4-ink: var(--text);   /* preto vira texto invisível no fundo escuro: usa a cor do texto */
 
   /* Tipografia: display condensada para placares, texto legível para o resto */
   --font-display: "Bahnschrift", "DIN Alternate", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;

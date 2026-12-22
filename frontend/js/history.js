@@ -1,6 +1,6 @@
 // Histórico público: noites com o resultado de cada partida, data e artilheiros.
-import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate, shareOnWhatsApp} from './ui.js';
-import {nightSummary} from './metrics.js';
+import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate} from './ui.js';
+import {shareNight} from './share-card.js';
 
 const STATUS_LABEL = {ready: 'Preparando', running: 'Em andamento', paused: 'Pausada'};
 const PAGE = 10;
@@ -51,10 +51,10 @@ function topScorer(night) {
   return `Artilharia: ${names.join(', ')} (${max})`;
 }
 
-/** Compartilha o resumo da noite com o mesmo texto da quadra; disponível para qualquer noite já salva. */
+/** Compartilha o card de imagem e o texto da noite; disponível para qualquer noite já salva. */
 function shareButton(night) {
   if (!night.matches.some(m => m.status === 'finished')) return null;
-  return button('Compartilhar', () => shareOnWhatsApp(nightSummary(night).text), {variant: 'btn-ghost btn-block', iconName: 'share'});
+  return button('Compartilhar', () => shareNight(night).catch(() => toast('Não foi possível gerar a imagem', 'error')), {variant: 'btn-ghost btn-block', iconName: 'share'});
 }
 
 /** Bloco expansível de uma noite, com as partidas e o botão Compartilhar. */
