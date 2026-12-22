@@ -61,13 +61,27 @@ Fut-raiz/
 | Tela | Arquivo HTML | Lógica |
 |---|---|---|
 | Início | `index.html` | `js/dashboard.js` |
-| Quadra ao vivo | `live.html` | `js/live.js` |
+| Quadra ao vivo | `live.html` | `js/live.js` e a pasta `js/live/` |
 | Histórico | `history.html` | `js/history.js` |
 | Corrigir histórico (admin) | `history-admin.html` | `js/history-admin.js` |
 | Jogadores | `players.html` | `js/players.js` |
 | Perfil | `profile.html` | `js/profile.js` |
 | Ranking | `rankings.html` | `js/rankings.js` |
 | Login | `login.html` | `js/login.js` |
+| Votação do melhor da noite | `vote.html` | `js/vote.js` |
+
+A quadra ao vivo é a tela mais complexa, então fica dividida em partes dentro de `js/live/`:
+
+| Arquivo | O que faz |
+|---|---|
+| `state.js` | Guarda o estado da tela: a noite, a fila de comandos ainda não enviados e se o admin está logado. |
+| `engine.js` | Repete no celular as regras do servidor, para a tela responder na hora e funcionar sem internet. |
+| `sync.js` | Envia os comandos ao servidor em ordem e guarda tudo no aparelho enquanto não há internet. |
+| `setup.js` | Presença, montagem dos times e escolha da próxima partida. |
+| `board.js` | Placar, cronômetro, botões do admin, lances e resumo da noite. |
+| `dialogs.js` | Janelas de registrar gol e dar cartão. |
+| `effects.js` | Comemoração do gol, apito, tela sempre acesa e tela cheia. |
+| `dom.js` | Peças pequenas para montar a tela (botões e campos). |
 
 Arquivos usados por todas as telas:
 
