@@ -13,6 +13,7 @@ Sistema para organizar o futsal amador da semana: lista de jogadores, partida ao
 ## O que o sistema faz
 - **Partida ao vivo:** tempo único de 7 minutos, gols com assistência, cartão amarelo e vermelho (o vermelho dá 2 minutos de punição) e fila de times na espera.
 - **Ranking por XP:** gol vale 30 XP, assistência 20, vitória 10 e melhor da noite 50; níveis Bronze, Prata, Ouro, Diamante e Lenda. Também tem artilharia, assistências e goleiros.
+- **Conquistas:** medalhas no perfil (Doblete, Garçom, 10/50/100 gols, Paredão, Craque da noite e outras), sem mexer no XP.
 - **Perfil do jogador:** estatísticas, aproveitamento e progresso até o próximo nível.
 - **Histórico:** todas as noites com placar, lances e correção pelo administrador.
 - **Visitante x administrador:** qualquer pessoa vê o ranking e o jogo ao vivo; só o admin registra lances.

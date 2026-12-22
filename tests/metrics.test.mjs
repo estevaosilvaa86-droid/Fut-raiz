@@ -89,6 +89,9 @@ test('resumo da noite gera o mesmo texto para quadra e histórico', () => {
   assert.equal(nightSummary(night).highlights[0], 'Melhor da noite: Bia');
   night.mvp = {open: true, winners: [], total: 1};
   assert.ok(!nightSummary(night).text.includes('Melhor da noite'));
+  assert.ok(!nightSummary(night).text.includes('Doblete'));
+  night.matches[0].events.push({team: 1, author: 1, assist: null, own: false});
+  assert.equal(nightSummary(night).highlights.at(-1), 'Doblete: Ana');
 });
 
 test('card de imagem: uma coluna até 8 partidas, duas acima, e limite de linhas', async () => {

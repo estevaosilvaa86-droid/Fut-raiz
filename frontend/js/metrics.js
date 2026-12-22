@@ -119,6 +119,10 @@ export function nightSummary(night) {
     const k = keep[0];
     highlights.push('Melhor goleiro: ' + keep.filter(r => r.ga / r.games === k.ga / k.games && r.clean === k.clean).map(r => r.name).join(', ') + ' — ' + (k.ga / k.games).toFixed(2) + ' gols/jogo');
   } else highlights.push('Melhor goleiro: mínimo de 2 jogos');
+  // Conquista Doblete: 2 gols do mesmo jogador numa partida
+  const doblete = new Set(games.flatMap(m => m.events.filter(e => !e.own).map(e => e.author)
+    .filter((id, i, all) => all.indexOf(id) !== i)));
+  if (doblete.size) highlights.push('Doblete: ' + [...doblete].map(id => rows.get(id).name).join(', '));
   lines.push(...highlights);
   return {results, highlights, text: lines.join('\n')};
 }
