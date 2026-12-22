@@ -129,11 +129,17 @@ Arquivos usados por todas as telas:
 1. Quando o admin encerra a noite, abre uma votação de **2 horas**. Na quadra e no histórico aparecem os botões **Votar no melhor da noite** e **Enviar link da votação** (manda o link pelo WhatsApp).
 2. Qualquer pessoa com o link vota em `vote.html`, sem login. Só concorre quem jogou naquela noite. Vale **um voto por celular**: o servidor grava um cookie no aparelho e guarda só o hash dele (tabela `mvp_votes`).
 3. Enquanto a votação está aberta, ninguém vê a contagem, só que o voto foi registrado.
-4. O admin pode encerrar antes em `history-admin.html` (**Encerrar votação do melhor da noite**).
+4. O admin pode encerrar antes em `history-admin.html` (**Encerrar votação**).
 5. Ganha o mais votado. Empate nos votos desempata pelo XP da noite; se ainda empatar, todos levam. O vencedor ganha **50 XP** e aparece no histórico, no card de imagem e no perfil ("Melhor da noite").
 6. Limite: quem apaga os cookies ou usa outro navegador consegue votar de novo. Noites encerradas antes desta funcionalidade não têm votação.
 
-### 3.8 Ranking, XP e níveis
+### 3.8 Conquistas
+1. São medalhas no perfil do jogador; **não dão XP**. Como o resto, são calculadas a partir dos lances (`ACHIEVEMENTS` em `profiles.py`), então uma correção no histórico também corrige as medalhas.
+2. Na partida: **Doblete** (2 gols numa partida) e **Garçom** (2 assistências numa partida).
+3. Na carreira: Artilheiro (10 gols), Matador (50), Lenda do gol (100), Maestro (25 assistências), Raiz (50 partidas), Vencedor (25 vitórias), Paredão (10 jogos sem sofrer gol, só para goleiros), Craque da noite (1 vez melhor da noite) e Ídolo da galera (5 vezes).
+4. O perfil mostra as conquistadas em destaque e as que faltam com o progresso (ex.: 4/10). O resumo da noite e o card de imagem citam quem fez **Doblete** naquela noite.
+
+### 3.9 Ranking, XP e níveis
 - Gol vale 30 XP, assistência 20, vitória 10 e melhor da noite 50. Cartão não mexe no XP.
 - Níveis: Bronze (0), Prata (300), Ouro (800), Diamante (1500) e Lenda (3000).
 - O XP **não é salvo**: é recalculado a cada consulta a partir de todas as partidas encerradas.

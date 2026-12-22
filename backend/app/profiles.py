@@ -2,6 +2,21 @@
 
 from .stats import calculate, today, xp_for
 
+# Conquistas: só medalha, não dão XP. (chave, nome, descrição, contador, meta, só para goleiro)
+ACHIEVEMENTS = [
+    ('doblete', 'Doblete', '2 gols numa partida', 'best_goals', 2, False),
+    ('garcom', 'Garçom', '2 assistências numa partida', 'best_assists', 2, False),
+    ('gols-10', 'Artilheiro', '10 gols na carreira', 'goals', 10, False),
+    ('gols-50', 'Matador', '50 gols na carreira', 'goals', 50, False),
+    ('gols-100', 'Lenda do gol', '100 gols na carreira', 'goals', 100, False),
+    ('assist-25', 'Maestro', '25 assistências na carreira', 'assists', 25, False),
+    ('jogos-50', 'Raiz', '50 partidas jogadas', 'games', 50, False),
+    ('vitorias-25', 'Vencedor', '25 vitórias', 'wins', 25, False),
+    ('paredao-10', 'Paredão', '10 jogos sem sofrer gol', 'clean', 10, True),
+    ('mvp-1', 'Craque da noite', 'Eleito o melhor da noite', 'mvp', 1, False),
+    ('mvp-5', 'Ídolo da galera', '5 vezes melhor da noite', 'mvp', 5, False),
+]
+
 
 def rank_of(rows, pid):
     """Posição no ranking de XP entre quem já jogou; None se o jogador não jogou."""
@@ -41,6 +56,16 @@ def match_history(pid, nights):
     return history
 
 
+def achievements(row, history):
+    """Cada conquista com o progresso do jogador. As de goleiro só aparecem para quem já foi goleiro."""
+    counters = {**row, 'best_goals': max((h['goals'] for h in history), default=0),
+                'best_assists': max((h['assists'] for h in history), default=0)}
+    keeper = row['keeper_games'] > 0 or row['position'] == 'goleiro'
+    return [{'key': key, 'name': name, 'description': text, 'goal': goal,
+             'progress': min(counters[field], goal), 'earned': counters[field] >= goal}
+            for key, name, text, field, goal, keeper_only in ACHIEVEMENTS if keeper or not keeper_only]
+
+
 def build_profile(pid, players, nights):
     """Monta o perfil completo do jogador: números da carreira, ranking, aproveitamento e histórico."""
     rows = calculate(nights, players, 'all', today())
@@ -50,4 +75,4 @@ def build_profile(pid, players, nights):
     losses = sum(h['result'] == 'Derrota' for h in history)
     win_rate = 100 * row['wins'] / row['games'] if row['games'] else 0
     return {**row, 'rank': rank_of(rows, pid), 'draws': draws, 'losses': losses,
-            'win_rate': win_rate, 'history': history[::-1]}
+            'win_rate': win_rate, 'achievements': achievements(row, history), 'history': history[::-1]}

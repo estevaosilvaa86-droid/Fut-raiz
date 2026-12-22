@@ -102,7 +102,7 @@ function render() {
     h('div', {class: 'card-head'},
       h('h2', {text: fmtDate(n.date, {weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'})}),
       h('span', {class: n.closed ? 'badge' : 'badge badge-live', text: n.closed ? 'Encerrada' : 'Aberta'})),
-    n.mvp?.open ? button('Encerrar votação do melhor da noite', () => run(() => api(`admin/vote/${n.id}/close`, {method: 'POST'}), 'Votação encerrada'), {variant: 'btn-ghost', iconName: 'crown'}) : null,
+    n.mvp?.open ? button('Encerrar votação', () => run(() => api(`admin/vote/${n.id}/close`, {method: 'POST'}), 'Votação encerrada'), {variant: 'btn-ghost', iconName: 'crown'}) : null,
     n.matches.length ? n.matches.map((m, i) => matchBlock(n, m, i)) : h('p', {class: 'muted', text: 'Nenhuma partida.'}))));
 }
 

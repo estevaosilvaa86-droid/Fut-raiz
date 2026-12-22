@@ -186,3 +186,11 @@
 .password-wrap .input { padding-right: 52px; }
 .password-wrap .icon-btn { position: absolute; right: 2px; top: 2px; }
 .auth-theme { position: absolute; top: calc(var(--sp-3) + var(--safe-top)); right: calc(var(--sp-3) + var(--safe-right)); }
+
+/* ---------- Conquistas (perfil) ---------- */
+.achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.achievement { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); background: var(--surface); border: 1px dashed var(--border); }
+.achievement > .icon { flex: none; width: 28px; height: 28px; color: var(--text-muted); }
+.achievement.is-earned { border: 1px solid var(--gold); }
+.achievement.is-earned > .icon { color: var(--gold); }
+.achievement .row-sub { white-space: normal; }

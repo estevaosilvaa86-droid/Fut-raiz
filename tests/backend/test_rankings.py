@@ -79,3 +79,17 @@ def test_media_do_goleiro_usa_so_os_jogos_no_gol():
     players = [{'id': 1, 'nickname': 'A', 'position': 'linha'}, {'id': 2, 'nickname': 'B', 'position': 'linha'}]
     row = calculate([night('goleiro', 2), night('linha', 1)], players, 'all', date(2026, 1, 1))[0]
     assert (row['games'], row['keeper_games'], row['conceded'], row['clean'], row['average']) == (2, 1, 2, 0, 2.0)
+
+
+def test_conquistas_no_perfil(client, night):
+    night.ok('start')
+    night.ok('goal', {'team': 1, 'author': night.line[0], 'assist': night.line[1]})
+    night.ok('goal', {'team': 1, 'author': night.line[0], 'assist': night.line[1]})  # 2 gols: fim da partida
+    medals = {a['key']: a for a in client.get(f'/api/players/{night.line[0]}/profile').json()['achievements']}
+    assert medals['doblete']['earned'] is True
+    assert medals['gols-10'] == {**medals['gols-10'], 'earned': False, 'progress': 2, 'goal': 10}
+    assert 'paredao-10' not in medals  # medalha de goleiro só para quem já foi goleiro
+    keeper = {a['key']: a for a in client.get(f'/api/players/{night.keepers[0]}/profile').json()['achievements']}
+    assert keeper['paredao-10']['progress'] == 1
+    garcom = {a['key']: a for a in client.get(f'/api/players/{night.line[1]}/profile').json()['achievements']}
+    assert garcom['garcom']['earned'] is True

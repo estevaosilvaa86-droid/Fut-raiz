@@ -1,4 +1,4 @@
-// Perfil do jogador: nível e progresso de XP, estatísticas, forma recente e histórico de partidas.
+// Perfil do jogador: nível e progresso de XP, estatísticas, conquistas, forma recente e histórico de partidas.
 import {$, h, icon, api, mountShell, avatar, levelBadge, positionBadge, errorView, stateView,
   skeleton, fmtDate, getMe, setMe, toast, animateNumber, button} from './ui.js';
 import {levelProgress} from './metrics.js';
@@ -51,6 +51,20 @@ function stats(p) {
       h('div', {class: 'stat'}, h('strong', {class: typeof value === 'number' ? 'count' : null, dataset: {value: String(value)}, text: typeof value === 'number' ? '0' : value}), h('span', {text: label})))));
 }
 
+/** Medalhas: conquistadas primeiro e em destaque; as que faltam aparecem apagadas, com o progresso. */
+function medals(p) {
+  const list = [...p.achievements].sort((a, b) => b.earned - a.earned);
+  const earned = list.filter(a => a.earned).length;
+  return h('section', {class: 'card', 'aria-labelledby': 'medalsTitle'},
+    h('div', {class: 'card-head'}, h('h2', {id: 'medalsTitle', text: 'Conquistas'}),
+      h('span', {class: 'badge', text: `${earned} de ${list.length}`})),
+    h('ul', {class: 'achievements'}, list.map(a => h('li', {class: `achievement${a.earned ? ' is-earned' : ''}`},
+      icon(a.earned ? 'crown' : 'lock'),
+      h('div', {class: 'row-main'},
+        h('span', {class: 'row-title', text: a.name}),
+        h('span', {class: 'row-sub', text: a.earned ? a.description : `${a.description} · ${a.progress}/${a.goal}`}))))));
+}
+
 function formStrip(history) {
   const last = history.slice(0, 5);
   if (!last.length) return null;
@@ -63,7 +77,7 @@ function matchRow(m) {
     h('span', {class: 'result-dot', dataset: {r: m.result}, title: m.result, text: m.result[0]}),
     h('div', {class: 'row-main'},
       h('span', {class: 'row-title'}, `${m.team} `, h('span', {class: 'match-score', text: `${m.gf} × ${m.ga}`}), ` ${m.opponent}`),
-      h('span', {class: 'row-sub', text: `${fmtDate(m.date)} · Jogo ${m.match} · ${m.goals} gols · ${m.assists} assist.`})),
+      h('span', {class: 'row-sub', text: `${fmtDate(m.date)} · Jogo ${m.match} · ${m.goals} ${m.goals === 1 ? 'gol' : 'gols'} · ${m.assists} assist.`})),
     h('span', {class: 'xp-gain', text: `+${m.xp} XP`}));
 }
 
@@ -85,7 +99,7 @@ function render(p) {
   document.title = `Fut Raiz | ${p.nickname}`;
   const root = $('profile');
   root.replaceChildren(h('div', {class: 'profile-layout'},
-    h('div', {class: 'stack'}, hero(p), stats(p)),
+    h('div', {class: 'stack'}, hero(p), stats(p), medals(p)),
     historySection(p)));
   animateNumber(root.querySelector('.xp-count'), p.xp, 500);
   for (const node of root.querySelectorAll('.count')) animateNumber(node, Number(node.dataset.value));
