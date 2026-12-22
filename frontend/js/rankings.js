@@ -1,4 +1,3 @@
-// Ranking: abas (XP, artilharia, assistências, goleiros), filtro de período, pódio e destaque do usuário.
 import {$, h, icon, api, mountShell, avatar, levelBadge, stateView, errorView, skeleton, makeTabs, getMe, button,
   reducedMotion} from './ui.js';
 import {rankByXp, compareXp} from './metrics.js';

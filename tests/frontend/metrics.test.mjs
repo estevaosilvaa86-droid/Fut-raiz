@@ -1,7 +1,7 @@
-// Testes das regras de exibição em frontend/js/metrics.js. Rodar: node --test tests/
+// Testes das regras de exibição em frontend/js/metrics.js. Rodar: node --test 'tests/frontend/*.test.mjs'
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {levelProgress, rankByXp, secondsLeft, elapsedSeconds, penaltyLeft, punished, nightSummary} from '../frontend/js/metrics.js';
+import {levelProgress, rankByXp, secondsLeft, elapsedSeconds, penaltyLeft, punished, nightSummary} from '../../frontend/js/metrics.js';
 
 test('progresso de nível reinicia na promoção e fica completo no máximo', () => {
   const before = levelProgress(299);
@@ -95,7 +95,7 @@ test('resumo da noite gera o mesmo texto para quadra e histórico', () => {
 });
 
 test('card de imagem: uma coluna até 8 partidas, duas acima, e limite de linhas', async () => {
-  const {cardLayout} = await import('../frontend/js/share-card.js');
+  const {cardLayout} = await import('../../frontend/js/share-card.js');
   assert.deepEqual([cardLayout(6, 4).columns, cardLayout(6, 4).rowH], [1, 86]);
   assert.equal(cardLayout(9, 4).columns, 2);
   const longa = cardLayout(30, 4);

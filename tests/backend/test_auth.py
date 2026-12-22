@@ -1,5 +1,7 @@
 """Testes de login, sessão e bloqueio de tentativas."""
 
+from datetime import UTC
+
 from conftest import ADMIN, login
 
 
@@ -56,18 +58,21 @@ def test_corpo_grande_e_recusado(client):
 
 
 def test_sessao_cai_depois_de_2_horas_sem_uso(client, admin):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
+
     from sqlalchemy import update
     from sqlalchemy.orm import Session
+
     from backend.app.database import engine
     from backend.app.models import Auth
+
     assert client.get('/api/me').status_code == 200
     with Session(engine) as s:
-        s.execute(update(Auth).values(last_seen=datetime.now(timezone.utc) - timedelta(hours=1)))
+        s.execute(update(Auth).values(last_seen=datetime.now(UTC) - timedelta(hours=1)))
         s.commit()
     assert client.get('/api/me').status_code == 200  # uso renova o prazo
     with Session(engine) as s:
-        s.execute(update(Auth).values(last_seen=datetime.now(timezone.utc) - timedelta(hours=2, minutes=1)))
+        s.execute(update(Auth).values(last_seen=datetime.now(UTC) - timedelta(hours=2, minutes=1)))
         s.commit()
     assert client.get('/api/me').status_code == 401
     assert client.get('/api/players').status_code == 200  # visitante continua vendo

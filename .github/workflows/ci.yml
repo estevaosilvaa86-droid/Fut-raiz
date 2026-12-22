@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fut
+          POSTGRES_PASSWORD: fut
+          POSTGRES_DB: fut_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fut"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r backend/requirements-dev.txt
+      - run: ruff check backend tests
+      - run: ruff format --check backend tests
+      - name: pytest (SQLite)
+        run: pytest
+      - name: pytest (PostgreSQL)
+        run: pytest
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://fut:fut@localhost:5432/fut_test
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test 'tests/frontend/*.test.mjs'

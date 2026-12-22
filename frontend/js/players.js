@@ -1,4 +1,3 @@
-// Jogadores: lista com busca e filtros; cadastro e edição para o administrador.
 import {$, h, icon, api, session, mountShell, avatar, levelBadge, positionBadge, stateView, errorView,
   skeleton, toast, openModal, button, iconButton, getMe} from './ui.js';
 

@@ -1,4 +1,3 @@
-// Componentes e utilitários compartilhados por todas as telas do Fut Raiz.
 import {LEVELS} from './metrics.js';
 
 export const $ = id => document.getElementById(id);

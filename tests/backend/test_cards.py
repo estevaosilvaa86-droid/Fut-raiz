@@ -1,5 +1,6 @@
 """Testes de cartões: amarelo, vermelho, segundo amarelo e punição de 2 minutos encerrada por gol sofrido."""
 
+
 def cards(live):
     return live.state['matches'][-1]['cards']
 
@@ -38,6 +39,7 @@ def test_cartao_validado(night):
 
 def test_desfazer_cartao_registra_auditoria(night):
     from test_security import audit_rows
+
     night.ok('start')
     night.ok('card', {'team': 1, 'player': night.line[0], 'color': 'red'})
     night.ok('uncard', {'index': 0})
@@ -61,9 +63,11 @@ def test_cartao_nao_mexe_no_placar_e_entra_no_ranking(client, night):
 
 
 def test_partidas_antigas_sem_cartoes_continuam_funcionando(client, night):
-    from sqlalchemy.orm import Session
     from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
     from backend.app.database import Base, engine
+
     night.ok('start')
     night.ok('end')
     Night = Base.metadata.tables['futsal_nights']
@@ -82,9 +86,11 @@ def test_partidas_antigas_sem_cartoes_continuam_funcionando(client, night):
 
 # ---------- Punição do vermelho: 2 minutos ou até o time sofrer gol ----------
 
+
 def start_backdated(night, seconds_ago=300):
     """Inicia a partida como se tivesse começado há `seconds_ago` segundos; devolve esse instante."""
     from test_live import age_running_match
+
     night.ok('start')
     age_running_match(seconds_ago)
     night.state = night.client.get('/api/live').json()

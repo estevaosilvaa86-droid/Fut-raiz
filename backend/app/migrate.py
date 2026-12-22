@@ -1,6 +1,7 @@
 """Migrations: atualiza a estrutura do banco sozinho, toda vez que o app inicia."""
 
 from pathlib import Path
+
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect, text

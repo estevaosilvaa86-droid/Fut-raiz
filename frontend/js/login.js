@@ -1,4 +1,3 @@
-// Login do administrador.
 import {themeButton} from './ui.js';
 
 const form = document.getElementById('loginForm');

@@ -1,4 +1,3 @@
-# Ambiente local: um Postgres (db) e o app (app). Rode com: docker compose up -d --build
 services:
   db:
     image: postgres:16

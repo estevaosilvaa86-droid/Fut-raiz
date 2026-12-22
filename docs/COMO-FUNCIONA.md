@@ -184,7 +184,7 @@ Em produção, o banco fica na Neon e o sistema roda no Render. No seu computado
 ```
 pip install -r backend/requirements-dev.txt
 python -m pytest          # regras do servidor
-node --test tests/        # contas das telas
+node --test 'tests/frontend/*.test.mjs'   # contas das telas
 ```
 
 ### Backup

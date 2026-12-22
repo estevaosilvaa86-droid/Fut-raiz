@@ -1,4 +1,3 @@
-// Perfil do jogador: nível e progresso de XP, estatísticas, conquistas, forma recente e histórico de partidas.
 import {$, h, icon, api, mountShell, avatar, levelBadge, positionBadge, errorView, stateView,
   skeleton, fmtDate, getMe, setMe, toast, animateNumber, button} from './ui.js';
 import {levelProgress} from './metrics.js';

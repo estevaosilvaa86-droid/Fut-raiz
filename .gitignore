@@ -1,12 +1,21 @@
+# Ambiente
 .env
-__pycache__/
-*.pyc
-
 .env.*
 !.env.example
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Backups do banco
 backups/
 *.dump
 *.sql
-# Arquivos duplicados
-* - Copia.*
-/frontend/frontend/
+
+# Ferramentas locais
+.playwright-mcp/
+.vscode/
+.idea/

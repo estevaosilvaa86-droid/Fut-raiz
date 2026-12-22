@@ -1,4 +1,3 @@
-# Imagem do Fut Raiz: Python com a API e os arquivos do site, rodando com uvicorn na porta 8000.
 FROM python:3.12-slim
 WORKDIR /app
 COPY backend/requirements.txt .

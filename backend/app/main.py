@@ -1,4 +1,5 @@
 """Monta o app: configuração, middlewares, tratamento de erros e rotas."""
+
 import os
 from contextlib import asynccontextmanager
 
@@ -29,7 +30,7 @@ SECURITY_HEADERS = {
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Content-Security-Policy': "default-src 'self'; img-src 'self' https:; frame-ancestors 'none'; "
-                               "base-uri 'none'; form-action 'self'",
+    "base-uri 'none'; form-action 'self'",
 }
 
 
@@ -46,8 +47,9 @@ def docs_path(path):
     return None if production else path
 
 
-app = FastAPI(lifespan=lifespan, docs_url=docs_path('/docs'), redoc_url=docs_path('/redoc'),
-              openapi_url=docs_path('/openapi.json'))
+app = FastAPI(
+    lifespan=lifespan, docs_url=docs_path('/docs'), redoc_url=docs_path('/redoc'), openapi_url=docs_path('/openapi.json')
+)
 
 
 @app.exception_handler(RequestValidationError)

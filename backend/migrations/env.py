@@ -1,8 +1,10 @@
 """Configuração do Alembic: diz em qual banco e com quais tabelas as migrations rodam."""
 
 import os
+
 from alembic import context
 from sqlalchemy import create_engine
+
 from backend.app import models  # noqa: F401  (registra as tabelas)
 from backend.app.database import Base
 

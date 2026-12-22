@@ -50,20 +50,45 @@ def match_history(pid, nights):
             assists = sum(not e['own'] and e['assist'] == pid for e in m['events'])
             earned = xp_for(goals, assists, int(goals_for > goals_against))
             total += earned
-            history.append(dict(night=night['id'], date=night['date'], match=number, team=teams[own]['name'],
-                                opponent=teams[other]['name'], gf=goals_for, ga=goals_against, goals=goals,
-                                assists=assists, xp=earned, total_xp=total, result=result(goals_for, goals_against)))
+            history.append(
+                dict(
+                    night=night['id'],
+                    date=night['date'],
+                    match=number,
+                    team=teams[own]['name'],
+                    opponent=teams[other]['name'],
+                    gf=goals_for,
+                    ga=goals_against,
+                    goals=goals,
+                    assists=assists,
+                    xp=earned,
+                    total_xp=total,
+                    result=result(goals_for, goals_against),
+                )
+            )
     return history
 
 
 def achievements(row, history):
     """Cada conquista com o progresso do jogador. As de goleiro só aparecem para quem já foi goleiro."""
-    counters = {**row, 'best_goals': max((h['goals'] for h in history), default=0),
-                'best_assists': max((h['assists'] for h in history), default=0)}
+    counters = {
+        **row,
+        'best_goals': max((h['goals'] for h in history), default=0),
+        'best_assists': max((h['assists'] for h in history), default=0),
+    }
     keeper = row['keeper_games'] > 0 or row['position'] == 'goleiro'
-    return [{'key': key, 'name': name, 'description': text, 'goal': goal,
-             'progress': min(counters[field], goal), 'earned': counters[field] >= goal}
-            for key, name, text, field, goal, keeper_only in ACHIEVEMENTS if keeper or not keeper_only]
+    return [
+        {
+            'key': key,
+            'name': name,
+            'description': text,
+            'goal': goal,
+            'progress': min(counters[field], goal),
+            'earned': counters[field] >= goal,
+        }
+        for key, name, text, field, goal, keeper_only in ACHIEVEMENTS
+        if keeper or not keeper_only
+    ]
 
 
 def build_profile(pid, players, nights):
@@ -74,5 +99,12 @@ def build_profile(pid, players, nights):
     draws = sum(h['result'] == 'Empate' for h in history)
     losses = sum(h['result'] == 'Derrota' for h in history)
     win_rate = 100 * row['wins'] / row['games'] if row['games'] else 0
-    return {**row, 'rank': rank_of(rows, pid), 'draws': draws, 'losses': losses,
-            'win_rate': win_rate, 'achievements': achievements(row, history), 'history': history[::-1]}
+    return {
+        **row,
+        'rank': rank_of(rows, pid),
+        'draws': draws,
+        'losses': losses,
+        'win_rate': win_rate,
+        'achievements': achievements(row, history),
+        'history': history[::-1],
+    }

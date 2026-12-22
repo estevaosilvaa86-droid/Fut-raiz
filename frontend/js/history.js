@@ -1,4 +1,3 @@
-// Histórico público: noites com o resultado de cada partida, data e artilheiros.
 import {$, h, icon, api, button, toast, mountShell, stateView, errorView, skeleton, fmtDate, voteButtons} from './ui.js';
 import {shareNight} from './share-card.js';
 
