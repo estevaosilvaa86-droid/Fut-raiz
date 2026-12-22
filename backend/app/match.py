@@ -11,6 +11,7 @@ TEAM_SIZE = LINE_PLAYERS + 1
 MIN_KEEPERS = 2
 MATCH_SECONDS = 420      # tempo único de 7 minutos
 GOALS_TO_WIN = 2
+RED_CARD_SECONDS = 120   # punição do vermelho, em tempo de jogo
 MAX_PRESENT = 100
 MAX_MATCHES = 200
 MAX_ID = 2147483647
@@ -77,8 +78,26 @@ def members(d):
     return {t['id']: t['players'] for t in d['teams']}
 
 
-def expelled(m):
-    return {c['player'] for c in m.get('cards', []) if c['color'] == 'red'}
+def red_card_ends(m):
+    """Segundo de jogo em que acaba a punição de cada vermelho, por índice do cartão.
+
+    Derivado dos gols (e não gravado) para que desfazer ou corrigir um gol recalcule sozinho.
+    Cada gol sofrido encerra na hora a punição de quem, no time, tem menos tempo restante.
+    """
+    cards = m.get('cards', [])
+    ends = {i: c['second'] + RED_CARD_SECONDS for i, c in enumerate(cards) if c['color'] == 'red'}
+    for e in sorted(m['events'], key=lambda e: e['second']):
+        active = [i for i in ends
+                  if cards[i]['team'] != e['team'] and cards[i]['second'] <= e['second'] < ends[i]]
+        if active:
+            ends[min(active, key=ends.get)] = e['second']
+    return ends
+
+
+def expelled(m, second):
+    """Jogadores cumprindo punição de vermelho neste segundo de jogo (o cartão continua registrado)."""
+    cards = m.get('cards', [])
+    return {cards[i]['player'] for i, end in red_card_ends(m).items() if second < end}
 
 
 # ---------- Nova noite ----------
@@ -101,12 +120,14 @@ def check_roster(roster, requested):
 
 
 def new_night(roster, date):
+    """Documento inicial de uma noite: elenco presente, ainda sem times nem partidas."""
     return {'date': date, 'players': roster, 'teams': [], 'queue': [], 'matches': [], 'closed': False, 'version': 1}
 
 
 # ---------- Ações da noite ----------
 
 def draw_teams(roster):
+    """Sorteia times de 1 goleiro + 5 de linha; quem sobra fica de fora."""
     keepers = [i for i, x in roster.items() if x['position'] == 'goleiro']
     line = [i for i, x in roster.items() if x['position'] == 'linha']
     random.shuffle(keepers)
@@ -132,6 +153,7 @@ def check_groups(groups, roster):
 
 
 def set_teams(d, m, p, at):
+    """Define os times (escolhidos pelo admin ou sorteados) e coloca todos na fila."""
     if m:
         fail('Times já utilizados')
     roster = {x['id']: x for x in d['players']}
@@ -144,6 +166,7 @@ def set_teams(d, m, p, at):
 
 
 def next_match(d, m, p, at):
+    """Cria a próxima partida com dois times da fila; os demais continuam esperando."""
     if m and m['status'] != 'finished':
         fail('Encerre a partida atual')
     pair = p.get('teams')
@@ -160,6 +183,7 @@ def next_match(d, m, p, at):
 
 
 def close_night(d, m, p, at):
+    """Encerra a noite; depois disso, só a correção do histórico muda algo."""
     if m and m['status'] != 'finished':
         fail('Encerre a partida primeiro')
     d['closed'] = True
@@ -243,11 +267,12 @@ def event_index(m, p):
 
 
 def goal(d, m, p, at):
+    """Registra um gol no segundo atual. Jogador cumprindo punição de vermelho não participa."""
     status = m['status']
     if status != 'running':
         fail('Inicie ou retome a partida')
     event = goal_from_payload(d, m, p)
-    if {event['author'], event['assist']} & expelled(m):
+    if {event['author'], event['assist']} & expelled(m, int(elapsed(m, at))):
         fail('Jogador expulso não participa do lance')
     m['events'].append({**event, 'second': int(elapsed(m, at))})
     settle_score(m, status, at)
@@ -272,6 +297,7 @@ def undo_goal(d, m, p, at):
 # ---------- Cartões ----------
 
 def card(d, m, p, at):
+    """Registra cartão. Segundo amarelo vira vermelho; o vermelho começa a punição de 2 minutos."""
     if m['status'] not in ('running', 'paused'):
         fail('Inicie a partida para dar cartão')
     team, player, color = p.get('team'), p.get('player'), p.get('color')
@@ -279,10 +305,10 @@ def card(d, m, p, at):
              and player in members(d)[team] and color in ('yellow', 'red'))
     if not valid:
         fail('Cartão inválido')
-    if player in expelled(m):
+    if player in expelled(m, int(elapsed(m, at))):
         fail('Jogador já expulso')
     cards = m.setdefault('cards', [])
-    second_yellow = color == 'yellow' and any(c['player'] == player for c in cards)
+    second_yellow = color == 'yellow' and any(c['player'] == player and c['color'] == 'yellow' for c in cards)
     color = 'red' if second_yellow else color
     cards.append({'team': team, 'player': player, 'color': color,
                   'second_yellow': second_yellow, 'second': int(elapsed(m, at))})
@@ -290,6 +316,7 @@ def card(d, m, p, at):
 
 
 def uncard(d, m, p, at):
+    """Remove um cartão dado por engano (fica na auditoria)."""
     cards = m.get('cards', [])
     index = p.get('index')
     if type(index) is not int or not 0 <= index < len(cards):

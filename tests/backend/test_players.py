@@ -1,3 +1,5 @@
+"""Testes de cadastro e edição de jogadores."""
+
 from conftest import new_player
 
 

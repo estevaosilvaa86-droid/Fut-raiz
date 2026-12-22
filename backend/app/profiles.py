@@ -1,3 +1,5 @@
+"""Perfil do jogador: estatísticas da carreira, posição no ranking e histórico partida a partida."""
+
 from .stats import calculate, today, xp_for
 
 
@@ -40,6 +42,7 @@ def match_history(pid, nights):
 
 
 def build_profile(pid, players, nights):
+    """Monta o perfil completo do jogador: números da carreira, ranking, aproveitamento e histórico."""
     rows = calculate(nights, players, 'all', today())
     row = next(r for r in rows if r['id'] == pid)
     history = match_history(pid, nights)

@@ -1,3 +1,5 @@
+"""Testes das migrations: o banco criado por elas é igual ao descrito em models.py."""
+
 import tempfile
 from pathlib import Path
 

@@ -1,3 +1,5 @@
+"""Migrations: atualiza a estrutura do banco sozinho, toda vez que o app inicia."""
+
 from pathlib import Path
 from alembic import command
 from alembic.config import Config
@@ -8,6 +10,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / 'migrations'
 
 
 def alembic_config(conn):
+    """Configuração do Alembic usando a conexão já aberta (e travada) pelo migrate()."""
     config = Config()
     config.set_main_option('script_location', str(SCRIPTS))
     config.attributes['connection'] = conn

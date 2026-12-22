@@ -102,6 +102,7 @@ function renderTop(rows) {
       h('div', {class: 'row-value'}, String(p.xp), h('small', {text: 'XP'})))))));
 }
 
+/** Carrega a noite atual (partida e fila). */
 async function loadLive() {
   try {
     live = await api('live');
@@ -112,6 +113,7 @@ async function loadLive() {
   }
 }
 
+/** Carrega o top 3 do ranking. */
 async function loadTop() {
   $('topBody').replaceChildren(skeleton(3));
   try {
@@ -122,6 +124,7 @@ async function loadTop() {
   }
 }
 
+/** Atualiza o cronômetro da partida exibida. */
 function tick() {
   const m = currentMatch(), clock = $('miniClock');
   if (m && clock) clock.textContent = fmtClock(timeLeft(m));

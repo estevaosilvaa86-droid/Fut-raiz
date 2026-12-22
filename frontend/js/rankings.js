@@ -75,6 +75,7 @@ function meChip(rows, me) {
   }}, icon('user-check'), `Sua posição: ${index + 1}º`);
 }
 
+/** Desenha pódio e lista da aba e do período escolhidos. */
 function render() {
   const panel = $('panel'), tab = state.tab, config = TABS[tab], me = getMe();
   panel.setAttribute('aria-labelledby', 'tab-' + tab);
@@ -104,6 +105,7 @@ function animateIfChanged(panel) {
   panel.animate([{opacity: 0, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
 
+/** Busca o ranking do período escolhido. */
 async function load() {
   const token = ++request, panel = $('panel');
   panel.setAttribute('aria-busy', 'true');

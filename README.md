@@ -94,7 +94,7 @@ Toda escrita exige sessão de admin e o cabeçalho `X-CSRF-Token`. Os erros vêm
 - Tempo único de 7 minutos; quem fizer 2 gols vence na hora.
 - Gol vale 30 XP, assistência 20 e vitória 10.
 - Níveis: Bronze (0), Prata (300), Ouro (800), Diamante (1500) e Lenda (3000).
-- Cartões: amarelo ou vermelho (`card` com `team`, `player`, `color`). O segundo amarelo do jogador na partida vira vermelho. O vermelho expulsa o jogador da partida e deixa o time 2 minutos de jogo em punição. Cartão não mexe no XP.
+- Cartões: amarelo ou vermelho (`card` com `team`, `player`, `color`). O segundo amarelo do jogador na partida vira vermelho. O vermelho tira o jogador por 2 minutos de jogo; se o time dele sofrer gol antes, a punição acaba na hora e ele volta (com mais de um punido no time, cada gol libera quem tem menos tempo restante). O cartão continua no histórico. Cartão não mexe no XP.
 - Desfazer ou corrigir um gol da partida atual que tinha terminado por 2 gols reabre a partida como pausada, se o placar cair abaixo de 2. Partida encerrada por tempo ou manualmente continua encerrada. Depois de criar a próxima partida, a anterior só muda pela correção do histórico, com a noite fechada.
 - Fim por tempo: a leitura mostra a partida encerrada aos 7 minutos com `provisional: true` (histórico, ranking e perfil incluídos) até o admin confirmar. Comandos da fila offline com horário anterior ainda entram.
 - Todo comando ao vivo leva `version`, `command_id` (UUID) e `at`. Um comando repetido não é aplicado duas vezes.

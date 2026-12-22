@@ -1,7 +1,7 @@
 // Testes das regras de exibição em frontend/js/metrics.js. Rodar: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {levelProgress, rankByXp, secondsLeft, elapsedSeconds, penaltyLeft} from '../frontend/js/metrics.js';
+import {levelProgress, rankByXp, secondsLeft, elapsedSeconds, penaltyLeft, punished, nightSummary} from '../frontend/js/metrics.js';
 
 test('progresso de nível reinicia na promoção e fica completo no máximo', () => {
   const before = levelProgress(299);
@@ -58,4 +58,31 @@ test('punição de cartão vermelho dura 2 minutos de jogo', () => {
   assert.equal(penaltyLeft(match, 2, 200), 0);
   assert.equal(penaltyLeft({}, 1, 0), 0);
   assert.equal(penaltyLeft({cards: [{team: 1, color: 'yellow', second: 0}]}, 1, 0), 0);
+});
+
+test('gol sofrido encerra a punição de quem tem menos tempo restante', () => {
+  const match = {
+    cards: [{team: 1, player: 7, color: 'red', second: 10}, {team: 1, player: 8, color: 'red', second: 50}],
+    events: [{team: 1, second: 20}, {team: 2, second: 60}]
+  };
+  assert.deepEqual([...punished(match, 61)], [8]);
+  assert.equal(penaltyLeft(match, 1, 61), 109);
+  assert.deepEqual([...punished(match, 170)], []);
+  match.events.push({team: 2, second: 80});
+  assert.equal(penaltyLeft(match, 1, 81), 0);
+});
+
+test('resumo da noite gera o mesmo texto para quadra e histórico', () => {
+  const night = {
+    date: '2026-12-21T22:00:00-04:00',
+    players: [{id: 1, name: 'Ana', position: 'linha'}, {id: 2, name: 'Bia', position: 'linha'}],
+    teams: [{id: 1, name: 'Time 1', players: [1]}, {id: 2, name: 'Time 2', players: [2]}],
+    matches: [
+      {teams: [1, 2], status: 'finished', events: [{team: 1, author: 1, assist: null, own: false}]},
+      {teams: [1, 2], status: 'running', events: [{team: 2, author: 2, assist: null, own: false}]}
+    ]
+  };
+  const {results, text} = nightSummary(night);
+  assert.deepEqual(results, [{a: 1, b: 2, sa: 1, sb: 0}]);
+  assert.match(text, /^\*FUT-RAIZ \| RESUMO DA NOITE\*\n21\/12\/2026\n\n\*Resultados\*\nTime 1 1 × 0 Time 2\n\n\*Destaques\*\nArtilharia: Ana — 1/);
 });

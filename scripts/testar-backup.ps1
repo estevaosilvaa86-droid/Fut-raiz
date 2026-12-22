@@ -1,3 +1,4 @@
+# Testa um arquivo de backup: restaura num Postgres temporário e confere se os dados voltaram.
 param([Parameter(Mandatory=$true)][string]$Arquivo)
 $ErrorActionPreference = 'Stop'
 $Arquivo = (Resolve-Path -LiteralPath $Arquivo).Path

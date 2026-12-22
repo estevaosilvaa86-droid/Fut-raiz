@@ -44,6 +44,7 @@ class PlayerInput(BaseModel):
 
 
 class Command(BaseModel):
+    """Comando da partida ao vivo. command_id e at permitem reenviar a fila offline sem duplicar."""
     model_config = ConfigDict(extra='forbid')
     action: Literal['create', 'teams', 'next', 'start', 'pause', 'resume', 'end', 'goal', 'edit', 'undo',
                     'card', 'uncard', 'close', 'expire']
@@ -69,6 +70,7 @@ class Command(BaseModel):
 
 
 class HistoryChange(BaseModel):
+    """Correção de uma noite encerrada: editar gol, apagar gol ou apagar partida."""
     model_config = ConfigDict(extra='forbid')
     version: StrictInt = Field(ge=1)
     match: StrictInt = Field(ge=0)
@@ -81,6 +83,7 @@ class HistoryChange(BaseModel):
 
 
 class ResetHistory(BaseModel):
+    """Pedido para zerar a temporada; exige digitar ZERAR e as versões atuais das noites."""
     model_config = ConfigDict(extra='forbid')
     confirmation: Literal['ZERAR']
     versions: dict[str, StrictInt]

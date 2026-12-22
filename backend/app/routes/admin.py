@@ -20,6 +20,7 @@ router = APIRouter(prefix='/api/admin')
 
 @router.post('/history/{night_id}')
 def change_history(night_id: int, c: HistoryChange, session: Session = Depends(get_session), auth=Depends(require_admin)):
+    """Corrige um gol ou apaga uma partida de uma noite já encerrada (com auditoria do antes)."""
     advisory_lock(session, LIVE_LOCK)
     night = session.get(Night, night_id)
     if not night:
@@ -37,6 +38,7 @@ def change_history(night_id: int, c: HistoryChange, session: Session = Depends(g
 
 @router.post('/reset')
 def reset_history(c: ResetHistory, session: Session = Depends(get_session), auth=Depends(require_admin)):
+    """Zera a temporada: apaga todas as noites, guardando antes uma cópia completa na auditoria."""
     advisory_lock(session, LIVE_LOCK)
     nights = list(session.scalars(select(Night)))
     if any(not n.data['closed'] for n in nights):
@@ -52,6 +54,7 @@ def reset_history(c: ResetHistory, session: Session = Depends(get_session), auth
 
 @router.get('/export')
 def export(session: Session = Depends(get_session), auth=Depends(require_admin)):
+    """Baixa um backup JSON com todos os jogadores e noites."""
     now = datetime.now(timezone.utc)
     data = {
         'exported_at': now.isoformat(),

@@ -1,6 +1,6 @@
 // Quadra ao vivo: placar, cronômetro, gols e fila de times, com fila offline de comandos.
-import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, fmtClock} from './ui.js';
-import {MATCH_SECONDS, elapsedSeconds, secondsLeft, penaltyLeft} from './metrics.js';
+import {h, icon, toast, confirmDialog, vibrate, reducedMotion, mountShell, markLive, avatar, teamColor, fmtClock, shareOnWhatsApp} from './ui.js';
+import {MATCH_SECONDS, elapsedSeconds, secondsLeft, penaltyLeft, punished, nightSummary} from './metrics.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'futraiz-live-v5';
@@ -12,6 +12,7 @@ let wakeLock = null, wakeWanted = false, wakeBusy = false;
 
 mountShell();
 
+/** Chamada à API com o token CSRF; erro HTTP vira exceção com o status. */
 async function api(path, method = 'GET', data) {
   const r = await fetch('/api/' + path, {
     method,
@@ -65,6 +66,7 @@ function msg(t, state = 'error') {
   if (notice.textContent !== t) notice.textContent = t;
 }
 
+/** Adota o estado vindo do servidor e acerta o desvio entre o relógio do celular e o do servidor. */
 function accept(x) { d = x; if (x) offset = x.server_time * 1000 - Date.now(); render(); }
 
 /* ---------- Celebração, som e tela ligada ---------- */
@@ -122,11 +124,13 @@ function save() {
   }));
 }
 
-/** Jogadores expulsos (cartão vermelho) na partida. */
+/** Jogadores cumprindo punição de vermelho agora (pelo relógio do servidor). */
 function expelled(m) {
-  return new Set((m.cards || []).filter(c => c.color === 'red').map(c => c.player));
+  return punished(m, Math.floor(elapsedSeconds(m, (Date.now() + offset) / 1000)));
 }
 
+/** Simula no celular o mesmo comando que o servidor aplica (match.py), para a tela responder na hora
+ * e funcionar sem internet. O servidor continua sendo quem decide. */
 function localApply(state, c) {
   const x = structuredClone(state), m = x.matches.at(-1), at = c.at, p = c.payload;
   const elapsed = () => Math.min(MATCH_SECONDS, m.elapsed + (m.status === 'running' ? Math.max(0, at - m.since) : 0));
@@ -162,7 +166,7 @@ function localApply(state, c) {
     case 'undo': {
       if (!m) throw Error('Crie uma partida');
       if (c.action === 'goal' && m.status !== 'running') throw Error('Inicie ou retome a partida');
-      if (c.action === 'goal' && [p.author, p.assist].some(id => expelled(m).has(id))) throw Error('Jogador expulso não participa do lance');
+      if (c.action === 'goal' && [p.author, p.assist].some(id => punished(m, Math.floor(elapsed())).has(id))) throw Error('Jogador expulso não participa do lance');
       const st = m.status;
       if (c.action === 'undo') m.events.splice(p.index, 1);
       else {
@@ -183,9 +187,9 @@ function localApply(state, c) {
     }
     case 'card': {
       if (!m || !['running', 'paused'].includes(m.status)) throw Error('Inicie a partida para dar cartão');
-      if (expelled(m).has(p.player)) throw Error('Jogador já expulso');
+      if (punished(m, Math.floor(elapsed())).has(p.player)) throw Error('Jogador já expulso');
       m.cards ??= [];
-      const secondYellow = p.color === 'yellow' && m.cards.some(k => k.player === p.player);
+      const secondYellow = p.color === 'yellow' && m.cards.some(k => k.player === p.player && k.color === 'yellow');
       m.cards.push({team: p.team, player: p.player, color: secondYellow ? 'red' : p.color, second_yellow: secondYellow, second: Math.floor(elapsed())});
       break;
     }
@@ -214,8 +218,10 @@ function localApply(state, c) {
   return x;
 }
 
+/** Recalcula a tela: estado do servidor + comandos ainda não enviados. */
 function replay() { d = pending.reduce(localApply, structuredClone(base)); render(); }
 
+/** Mostra a situação da sincronização: conectado, offline, pendências ou conflito. */
 function report() {
   $('syncTools').hidden = !offline && !blocked && !pending.length;
   if (discardBtn) discardBtn.hidden = !blocked && !pending.length;
@@ -230,6 +236,8 @@ function report() {
         : 'Conectado • dados sincronizados', blocked ? 'error' : offline || pending.length ? 'waiting' : 'ok');
 }
 
+/** Envia ao servidor, em ordem, os comandos pendentes. Sem internet, guarda para depois;
+ * se o servidor recusar, trava e preserva os registros para o admin decidir. */
 async function flush() {
   if (!pending.length || blocked) return;
   try {
@@ -258,6 +266,8 @@ async function flush() {
   }
 }
 
+/** Executa uma ação do admin: aplica na tela, guarda no aparelho e tenta enviar.
+ * Criar noite e times exige internet. */
 async function cmd(action, payload = {}) {
   if (blocked) { report(); return; }
   if (busy) return;
@@ -332,6 +342,7 @@ function beep() {
   } catch { /* áudio indisponível */ }
 }
 
+/** Roda várias vezes por segundo: atualiza cronômetro e contador de punição e confirma o fim por tempo. */
 function tick() {
   const m = d?.matches.at(-1);
   if (!m) return;
@@ -396,6 +407,7 @@ function closeGoalDialog() {
   if (dialog.open) dialog.close();
 }
 
+/** Diálogo de registrar ou corrigir gol (time, tipo, autor e assistência). */
 function goal(teamId, index = null) {
   editing = true;
   const m = d.matches.at(-1), old = index === null ? null : m.events[index], box = $('goalform');
@@ -465,13 +477,13 @@ function cardDialog() {
   let player;
   function playerOptions() {
     fields.replaceChildren();
-    const warned = new Set((m.cards || []).map(c => c.player));
+    const warned = new Set((m.cards || []).filter(c => c.color === 'yellow').map(c => c.player));
     const ids = team(Number(side.value)).players.filter(i => !out.has(i));
     player = choiceGroup(fields, 'Jogador', ids.map(i => [i, name(i) + (warned.has(i) ? ' (tem amarelo)' : '')]), undefined, {group: 'c-player'});
   }
   side.onchange = playerOptions;
   playerOptions();
-  el('p', 'Segundo amarelo vira vermelho. Vermelho expulsa o jogador da partida e deixa o time 2 minutos em punição.', body, 'field-hint');
+  el('p', 'Segundo amarelo vira vermelho. Vermelho tira o jogador por 2 minutos; se o time sofrer gol antes, a punição acaba na hora e ele volta.', body, 'field-hint');
   const actions = el('div', '', box, 'modal-actions');
   btn(actions, 'Cancelar', closeGoalDialog);
   btn(actions, 'Confirmar cartão', () => {
@@ -772,6 +784,7 @@ function renderCardEvent(row, c, index) {
   }, 'danger');
 }
 
+/** Redesenha a quadra conforme a fase: nova noite, montar times ou partida em andamento. */
 function render() {
   if (editing) return;
   renderSummary();
@@ -799,6 +812,7 @@ function render() {
   tick();
 }
 
+/** Resumo da noite com botão de compartilhar no WhatsApp (texto montado em metrics.nightSummary). */
 function renderSummary() {
   const box = $('history');
   box.replaceChildren();
@@ -806,59 +820,23 @@ function renderSummary() {
   const games = d.matches.filter(m => m.status === 'finished');
   if (!games.length) return;
   cardHead(box, 'Resumo da noite');
-  const rows = new Map(d.players.map(p => [p.id, {...p, g: 0, a: 0, xp: 0, games: 0, ga: 0, clean: 0}]));
-  const lines = ['*FUT-RAIZ | RESUMO DA NOITE*', new Date(d.date).toLocaleDateString('pt-BR', {timeZone: 'America/Manaus'}), '', '*Resultados*'];
-  const results = el('ol', '', box, 'list summary-list');
-  for (const m of games) {
-    const [a, b] = m.teams, sa = m.events.filter(e => e.team === a).length, sb = m.events.filter(e => e.team === b).length;
-    lines.push(`${team(a).name} ${sa} × ${sb} ${team(b).name}`);
-    const item = el('li', '', results, 'summary-game');
+  const {results, highlights, text} = nightSummary(d);
+  const list = el('ol', '', box, 'list summary-list');
+  for (const {a, b, sa, sb} of results) {
+    const item = el('li', '', list, 'summary-game');
     el('span', team(a).name, item, sa > sb ? 'winner' : '');
     el('b', `${sa} × ${sb}`, item, 'num');
     el('span', team(b).name, item, sb > sa ? 'winner' : '');
-    for (const [id, gf, ga] of [[a, sa, sb], [b, sb, sa]]) {
-      for (const pid of team(id).players) {
-        const r = rows.get(pid);
-        r.games++;
-        r.ga += ga;
-        r.clean += Number(ga === 0);
-        r.xp += gf > ga ? 10 : 0;
-      }
-    }
-    for (const e of m.events) {
-      if (!e.own) {
-        const r = rows.get(e.author);
-        r.g++;
-        r.xp += 30;
-        if (e.assist !== null) {
-          const s = rows.get(e.assist);
-          s.a++;
-          s.xp += 20;
-        }
-      }
-    }
   }
-  lines.push('', '*Destaques*');
-  const highlights = [];
-  for (const [label, k] of [['Artilharia', 'g'], ['Assistências', 'a'], ['Maior XP', 'xp']]) {
-    const max = Math.max(0, ...[...rows.values()].map(r => r[k]));
-    if (max) highlights.push(label + ': ' + [...rows.values()].filter(r => r[k] === max).map(r => r.name).join(', ') + ' — ' + max);
-  }
-  const keep = [...rows.values()].filter(r => r.position === 'goleiro' && r.games >= 2).sort((a, b) => a.ga / a.games - b.ga / b.games || b.clean - a.clean);
-  if (keep.length) {
-    const k = keep[0];
-    highlights.push('Melhor goleiro: ' + keep.filter(r => r.ga / r.games === k.ga / k.games && r.clean === k.clean).map(r => r.name).join(', ') + ' — ' + (k.ga / k.games).toFixed(2) + ' gols/jogo');
-  } else highlights.push('Melhor goleiro: mínimo de 2 jogos');
-  lines.push(...highlights);
-  const list = el('ul', '', box, 'highlights');
-  for (const line of highlights) el('li', line, list);
-  const text = lines.join('\n');
+  const ul = el('ul', '', box, 'highlights');
+  for (const line of highlights) el('li', line, ul);
   btn(box, 'Compartilhar no WhatsApp', () => {
     if (pending.length || blocked) { msg('Sincronize antes de compartilhar'); toast('Sincronize antes de compartilhar', 'error'); return; }
-    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+    shareOnWhatsApp(text);
   }, {variant: 'btn-ghost btn-block', iconName: 'share'});
 }
 
+/** Baixa os comandos não sincronizados em JSON, para não perder nada num conflito. */
 function exportPending() {
   const blob = new Blob([JSON.stringify({base, pending}, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
@@ -868,6 +846,7 @@ function exportPending() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/** Busca o estado no servidor de tempos em tempos (ou envia pendências primeiro). */
 async function refresh() {
   if (busy || editing) return;
   if (refreshPromise) return refreshPromise;
@@ -896,6 +875,7 @@ async function refresh() {
   return refreshPromise;
 }
 
+/** Confere se a sessão de admin ainda vale e mostra ou esconde os controles. */
 async function syncAuth() {
   try {
     const me = await api('me');

@@ -1,3 +1,5 @@
+"""Rotas de jogadores: listar (público) e cadastrar ou editar (admin)."""
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +14,7 @@ router = APIRouter(prefix='/api')
 
 
 def player_values(data):
+    """Limpa espaços e valida nome e apelido antes de gravar."""
     values = data.model_dump()
     values['name'] = values['name'].strip()
     values['nickname'] = values['nickname'].strip()
@@ -23,6 +26,7 @@ def player_values(data):
 
 @router.get('/players')
 def list_players(request: Request, session: Session = Depends(get_session)):
+    """Lista jogadores. Visitante vê só o apelido; o nome completo é exclusivo do admin."""
     is_admin = valid_session(request, session) is not None
     players = session.scalars(select(Player).order_by(Player.nickname))
     return [p.as_dict() if is_admin else p.as_public_dict() for p in players]

@@ -1,3 +1,5 @@
+"""Testes de ranking, XP, níveis e perfil."""
+
 from datetime import date
 
 from backend.app.stats import calculate

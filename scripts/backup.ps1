@@ -1,3 +1,4 @@
+# Backup do banco local (Docker) para a pasta backups/, com pg_dump.
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 New-Item -ItemType Directory -Force backups | Out-Null

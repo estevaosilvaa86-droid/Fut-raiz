@@ -35,6 +35,7 @@ SECURITY_HEADERS = {
 
 @asynccontextmanager
 async def lifespan(app):
+    """Ao iniciar: atualiza o banco (migrations) e garante o admin do .env."""
     migrate(engine)
     with Session(engine) as session:
         sync_admin(session)
@@ -82,6 +83,7 @@ async def body_too_large(request):
 
 @app.middleware('http')
 async def guard(request, call_next):
+    """Em toda requisição: recusa corpo grande demais e acrescenta os cabeçalhos de segurança."""
     if request.method in ('POST', 'PUT', 'PATCH') and await body_too_large(request):
         return JSONResponse({'detail': 'Requisição muito grande'}, status_code=413)
     response = await call_next(request)

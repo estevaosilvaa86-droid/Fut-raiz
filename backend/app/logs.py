@@ -1,3 +1,5 @@
+"""Logs em JSON, uma linha por evento, para leitura fácil no painel do servidor (Render)."""
+
 import json, logging
 
 class JsonFormatter(logging.Formatter):
@@ -9,6 +11,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(data,ensure_ascii=False,default=str)
 
 def get_logger():
+    """Logger único do app; configura a saída em JSON só na primeira chamada."""
     logger=logging.getLogger('fut-raiz')
     if not logger.handlers:
         handler=logging.StreamHandler();handler.setFormatter(JsonFormatter())

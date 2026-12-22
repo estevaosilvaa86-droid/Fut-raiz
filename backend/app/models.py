@@ -1,3 +1,9 @@
+"""Tabelas do banco.
+
+Jogadores, admin e sessões ficam em tabelas comuns. Cada noite de futsal fica inteira
+num documento JSON (tabela futsal_nights): elenco, times, fila, partidas, gols e cartões.
+"""
+
 from datetime import datetime
 
 from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Integer, String
@@ -9,6 +15,7 @@ PLAYER_FIELDS = ('id', 'name', 'nickname', 'position', 'photo', 'active')
 
 
 class Player(Base):
+    """Jogador cadastrado. Desativar não apaga: o histórico continua contando."""
     __tablename__ = 'players'
     __table_args__ = (CheckConstraint("position IN ('linha', 'goleiro')", name='ck_players_position'),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -27,12 +34,14 @@ class Player(Base):
 
 
 class Admin(Base):
+    """O único administrador; usuário e senha vêm do .env (ver security.sync_admin)."""
     __tablename__ = 'users'
     username: Mapped[str] = mapped_column(String(100), primary_key=True)
     password: Mapped[str] = mapped_column(String(500))
 
 
 class Auth(Base):
+    """Sessão de login aberta. Guarda só o hash do token do cookie, nunca o token."""
     __tablename__ = 'auth_sessions'
     token: Mapped[str] = mapped_column(String(64), primary_key=True)
     csrf: Mapped[str] = mapped_column(String(64))
@@ -41,6 +50,7 @@ class Auth(Base):
 
 
 class LoginAttempt(Base):
+    """Contador de senhas erradas, para bloquear quem tenta adivinhar."""
     __tablename__ = 'login_attempts'
     __table_args__ = (CheckConstraint('count >= 0', name='ck_login_attempts_count'),)
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -49,6 +59,7 @@ class LoginAttempt(Base):
 
 
 class AuditLog(Base):
+    """Uma linha por ação do admin: quando, quem, o quê e os detalhes."""
     __tablename__ = 'audit_log'
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

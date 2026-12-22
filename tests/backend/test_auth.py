@@ -1,3 +1,5 @@
+"""Testes de login, sessão e bloqueio de tentativas."""
+
 from conftest import ADMIN, login
 
 
