@@ -2,6 +2,8 @@
 
 from datetime import date
 
+from conftest import new_player
+
 from backend.app.stats import calculate
 
 
@@ -108,3 +110,9 @@ def test_conquistas_no_perfil(client, night):
     assert keeper['paredao-10']['progress'] == 1
     garcom = {a['key']: a for a in client.get(f'/api/players/{night.line[1]}/profile').json()['achievements']}
     assert garcom['garcom']['earned'] is True
+
+
+def test_ranking_traz_a_foto_do_jogador(client, admin):
+    player = new_player(client, admin, 'Zico', photo='https://exemplo.com/zico.jpg')
+    rows = {r['id']: r for r in client.get('/api/rankings').json()['players']}
+    assert rows[player['id']]['photo'] == 'https://exemplo.com/zico.jpg'
