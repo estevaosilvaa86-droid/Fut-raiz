@@ -77,7 +77,7 @@ def list_nights(
 @router.get('/rankings')
 def rankings(period: Literal['night', 'month', 'year', 'all'] = 'all', session: Session = Depends(get_session)):
     nights = load_nights(session)
-    players = [{'id': p.id, 'nickname': p.nickname, 'position': p.position} for p in session.scalars(select(Player))]
+    players = [p.as_public_dict() for p in session.scalars(select(Player))]
     day = today()
     levels = {r['id']: r['level'] for r in calculate(nights, players, 'all', day)}  # o nível é sempre o da carreira
     rows = calculate(nights[:1] if period == 'night' else nights, players, period, day)
